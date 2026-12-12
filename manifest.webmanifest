@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "Mamba Metrics — Dynasty Basketball",
+  "short_name": "Mamba Metrics",
+  "description": "Mamba Mentality dynasty basketball trade calculator",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "background_color": "#100e16",
+  "theme_color": "#171123",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
