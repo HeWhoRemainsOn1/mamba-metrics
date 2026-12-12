@@ -93,3 +93,9 @@
 .league-pick span:last-child{color:var(--muted);font-size:11px;text-align:right;overflow-wrap:anywhere}
 .league-hint,.league-footer{color:var(--muted);font-size:11px;line-height:1.6}
 @media(max-width:760px){.league-activity-grid{grid-template-columns:1fr}.league-panel{padding:15px}.league-notice{align-items:flex-start;flex-direction:column}}
+
+/* V2.4.2 NBA Lock-In score accuracy safeguard */
+.score-source-note{border-left:3px solid var(--gold);background:#2b2133;padding:10px 12px;margin:10px 0;color:var(--muted);font-size:12px;line-height:1.45}
+.sleeper-matchups-link{display:inline-block;margin:7px 0 12px;padding:10px 13px;border:1px solid var(--gold);border-radius:9px;color:var(--gold);text-decoration:none;font-size:12px;font-weight:800}
+.sleeper-matchups-link:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.sleeper-only-score{font-size:11px!important;color:var(--muted)!important;white-space:nowrap}
