@@ -1,14 +1,21 @@
-# Mamba Metrics — PWA Preview
+# Mamba Metrics — Release Candidate (V2.5 RC1)
 
 Mobile-first, installable dynasty basketball trade calculator for the **Mamba Mentality** fantasy league.
 
 ## Status
 
-**Version 2.0 preview**, based on the fixed **V1.0 commissioner valuation snapshot (December 12, 2026)**. The web app is not yet a publicly verified production release.
+**V2.5 Release Candidate 1 (December 12, 2026)**, with the unchanged **V1.0 commissioner valuation snapshot (December 12, 2026)**. All seven owner-run phone tests passed and 17 automated regression tests passed. This is a candidate for league release, not a source of live NBA player values.
+
+## V2.5 release-candidate checklist
+
+- Seven manual phone tests reported passing: startup/navigation, trades, draft pick entry, saved trade reopening, offline operation, Sleeper refresh, and hidden screens.
+- Automated test suite: 17 passing regression and UI tests; the GitHub Actions quality-check workflow runs on important changes.
+- Public app displays standings and recent Sleeper transactions only; no team-value leaderboard, matchups, or traded-pick activity panel.
+- **Valuation source remains a fixed V1.0 snapshot.** Sleeper activity does not automatically update player values. League-wide publication and any valuation changes require commissioner approval.
 
 ## What's new in V2.2
 
-- Quick draft-pick presets (2027–29 firsts, 2027–28 seconds, and 2027 third) directly inside **+ Pick**.
+- Quick draft-pick presets (all three rounds for 2027–2029) directly inside **+ Pick**.
 - League original-owner dropdown with optional **Other / renamed team** entry.
 - Switch between unknown-round picks and specific 1.01–3.12 selections.
 - Live value preview, class-strength slider, last-used year and original team remembered locally.
