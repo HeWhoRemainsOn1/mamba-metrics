@@ -54,6 +54,15 @@ jobs:
                   except Exception: pass
               print("SINGLE_DIGIT_POSSIBLE_NBA_MATCHES:",found)
               raise SystemExit(0)
+          users=call("users","/league/"+lid+"/users")
+          rosters=call("rosters_detailed","/league/"+lid+"/rosters")
+          users_map={u.get("user_id"):u for u in users or []}
+          if isinstance(rosters,list):
+              print("ROSTER_OWNERSHIP_SUMMARY:")
+              for roster in rosters:
+                  user=users_map.get(roster.get("owner_id"),{})
+                  label=(user.get("metadata") or {}).get("team_name") or user.get("display_name")
+                  print("ROSTER_ID",roster.get("roster_id"),"TEAM",repr(label),"OWNER_USER",repr(user.get("display_name")),"NUM_PLAYERS",len(roster.get("players") or []),"PLAYER_IDS",",".join(str(p) for p in (roster.get("players") or [])))
           call("users","/league/"+lid+"/users")
           call("rosters","/league/"+lid+"/rosters")
           leg=(league.get("settings") or {}).get("leg") or 1
