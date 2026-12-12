@@ -1,0 +1,54 @@
+name: Sleeper NBA API connectivity check
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sleeper-probe.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe public Sleeper league endpoints (read only)
+        env:
+          LEAGUE_ID: '13434204848254115841'
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          lid = os.environ["LEAGUE_ID"]
+          base = "https://api.sleeper.app/v1"
+          def call(label, route):
+              try:
+                  req = urllib.request.Request(base+route,headers={"User-Agent":"MambaMetricsLeagueCheck/1.0","Accept":"application/json"})
+                  with urllib.request.urlopen(req,timeout=12) as response:
+                      data = json.loads(response.read(2000000))
+                      cors = response.headers.get("Access-Control-Allow-Origin","")
+                  if isinstance(data,dict):
+                      keys=list(data.keys())
+                      if label=="league":
+                          print("LEAGUE", "sport:",data.get("sport"),"season:",data.get("season"),"status:",data.get("status"),"name:",data.get("name"),"rosters:",data.get("total_rosters"),"settings_leg:",(data.get("settings") or {}).get("leg"),"CORS:",cors)
+                      elif label=="state":
+                          print("STATE","season:",data.get("season"),"week:",data.get("week"),"leg:",data.get("leg"))
+                      else:print(label,"OBJECT keys:",keys[:15])
+                  elif isinstance(data,list):
+                      first = data[0] if data else None
+                      print(label,"COUNT:",len(data),"FIRST_KEYS:",list(first)[:18] if isinstance(first,dict) else str(type(first)),"CORS:",cors)
+                  else: print(label,"TYPE:",str(type(data)))
+                  return data
+              except Exception as exc: print(label,"FAILED:",type(exc).__name__,str(exc)[:200]);return None
+          league=call("league","/league/"+lid)
+          call("state","/state/nba")
+          if not isinstance(league,dict) or league.get("sport")!="nba":
+              print("STOP: Cannot verify this league as a valid NBA league.")
+              raise SystemExit(0)
+          call("users","/league/"+lid+"/users")
+          call("rosters","/league/"+lid+"/rosters")
+          leg=(league.get("settings") or {}).get("leg") or 1
+          try:leg=max(1,int(leg))
+          except:leg=1
+          call("matchups","/league/"+lid+"/matchups/"+str(leg))
+          call("transactions","/league/"+lid+"/transactions/"+str(leg))
+          call("traded_picks","/league/"+lid+"/traded_picks")
+          PY
