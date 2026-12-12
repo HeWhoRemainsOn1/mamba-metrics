@@ -23,7 +23,7 @@ Mobile-first, installable dynasty basketball trade calculator for the **Mamba Me
 ## Included
 
 - All **303** actual commissioner-ranked players from `Mamba_Mentality_League_V1_0.xlsx`.
-- Player search, rankings, owner/position filtering, NBA teams, FPPG, team totals.
+- Player search, rankings, position filtering, NBA teams, and FPPG. Fantasy team ownership and combined team values are intentionally excluded.
 - Trade package builder with up to eight assets on each side.
 - Draft pick values (2027–2031), three rounds, unknown selections valued at the round average, 10% annual discount, and user-set class multiplier 0.8–1.2.
 - Highest-player-only elite premium: 3% at 6,000; 5% at 7,000; 8% at 8,000; 10% at 9,000.
