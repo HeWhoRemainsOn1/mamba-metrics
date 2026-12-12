@@ -37,5 +37,7 @@ jobs:
           node --check league.js
           node --check data.js
           node --check sw.js
-      - name: Run trade valuation and privacy regression tests
-        run: node --test tests/quality.test.cjs
+      - name: Install test-only DOM runtime
+        run: npm install --no-save --no-package-lock jsdom@26.1.0
+      - name: Run valuation and browser interaction regression tests
+        run: node --test tests/*.test.cjs
