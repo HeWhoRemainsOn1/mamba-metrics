@@ -1,10 +1,15 @@
-# Mamba Metrics — Release Candidate (V2.5 RC1)
+# Mamba Metrics — Release Candidate (V2.5 RC2)
 
 Mobile-first, installable dynasty basketball trade calculator for the **Mamba Mentality** fantasy league.
 
 ## Status
 
-**V2.5 Release Candidate 1 (December 12, 2026)**, with the unchanged **V1.0 commissioner valuation snapshot (December 12, 2026)**. All seven owner-run phone tests passed and 17 automated regression tests passed. This is a candidate for league release, not a source of live NBA player values.
+**V2.5 Release Candidate 2 (December 12, 2026)**, with the unchanged **V1.0 commissioner valuation snapshot (December 12, 2026)**. All seven owner-run phone tests passed and 17 automated regression tests passed. This is a candidate for league release, not a source of live NBA player values.
+
+## V2.5 RC2: manual injury alerts
+
+- Verified Keldon Johnson right hamstring strain, expected absence several weeks (reported December 10, 2026). Added dated OUT status in player search, selected trades, rankings and shared summaries, plus a visible trade-screen note.
+- Alerts are **manual and not live**; verify current status with official injury reports. No player dynasty valuation changes, draft pick changes, or trade formula modifications.
 
 ## V2.5 release-candidate checklist
 
