@@ -99,3 +99,7 @@
 .sleeper-matchups-link{display:inline-block;margin:7px 0 12px;padding:10px 13px;border:1px solid var(--gold);border-radius:9px;color:var(--gold);text-decoration:none;font-size:12px;font-weight:800}
 .sleeper-matchups-link:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .sleeper-only-score{font-size:11px!important;color:var(--muted)!important;white-space:nowrap}
+
+/* V2.5 RC2 — dated player availability alerts; no valuation adjustments */
+.availability-note{margin:8px 0 16px;padding:12px 14px;border:1px solid #836541;border-left:4px solid #e5ad52;border-radius:9px;background:#2c2426;color:var(--text);font-size:12px;line-height:1.6}
+.availability-note a{color:var(--gold)}
