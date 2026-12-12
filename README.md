@@ -1,2 +1,40 @@
-# mamba-metrics
-Official dynasty basketball trade calculator and player valuation platform for the Mamba Mentality fantasy basketball league.
+# Mamba Metrics — PWA Preview
+
+Mobile-first, installable dynasty basketball trade calculator for the **Mamba Mentality** fantasy league.
+
+## Status
+
+**Version 2.0 preview**, based on the fixed **V1.0 commissioner valuation snapshot (December 12, 2026)**. The web app is not yet a publicly verified production release.
+
+## Included
+
+- All **303** actual commissioner-ranked players from `Mamba_Mentality_League_V1_0.xlsx`.
+- Player search, rankings, owner/position filtering, NBA teams, FPPG, team totals.
+- Trade package builder with up to eight assets on each side.
+- Draft pick values (2027–2031), three rounds, unknown selections valued at the round average, 10% annual discount, and user-set class multiplier 0.8–1.2.
+- Highest-player-only elite premium: 3% at 6,000; 5% at 7,000; 8% at 8,000; 10% at 9,000.
+- Roster-space adjustment: 500 points per net extra incoming player beyond free slots.
+- Cross-trade asset duplication prevention; requires an original team for every draft pick and prevents two picks with the same year/round/original team.
+- Fairness bands based on the difference divided by the larger adjusted side total.
+- Copy/share trade report; PWA manifest; offline support via service worker.
+
+## Publish with GitHub Pages
+
+1. Open [Settings → Pages](https://github.com/HeWhoRemainsOn1/mamba-metrics/settings/pages).
+2. Under **Build and deployment**, choose **Deploy from a branch**.
+3. Select **main** and **/(root)**, then **Save**.
+4. Check the Pages deployment and open `https://hewhoremainson1.github.io/mamba-metrics/`.
+
+GitHub Pages availability and deployment must be confirmed before sharing the URL. For iPhone, open the deployed URL in Safari and choose **Share → Add to Home Screen**. For Android, use Chrome's **Install app/Add to Home screen** option when available.
+
+## Updating values
+
+Edit/replace `data.js` with a **commissioner-approved** new snapshot. It must define `window.MAMBA_DATA` as an object matching the current structure; keep a version, an accurate `snapshotDate`, all players with unique names, and the draft/settings parameters. After publishing, the PWA checks the network for newer files and retains previously cached data for offline use. The existing Monday ChatGPT research automation does **not** automatically publish or approve changes to GitHub.
+
+## Important
+
+This is an **advisory-only** calculator, not an automatic trade-veto system. Historical production, injuries/health, role evidence, and ownership data are not all complete or live; valuations are provisional. Draft pick ownership requires external commissioner verification. No Sleeper integration, NBA API, analytics, advertising, or account credentials are used.
+
+## Testing
+
+Before official league release, verify trade results against the spreadsheet, test unknown vs known picks, duplicate assets, premium brackets, roster space adjustments, offline launch, and both iOS/Android install flows. The PWA currently uses an SVG icon; PNG icons and device-specific polish are possible next enhancements.
