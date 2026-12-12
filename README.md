@@ -23,7 +23,7 @@ Mobile-first, installable dynasty basketball trade calculator for the **Mamba Me
 ## Live Sleeper league activity (V2.4)
 
 - Verified Sleeper NBA league ID: `1343420484825411584` (Mamba Mentality, 2026, 12 teams).
-- The **League Activity** tab uses Sleeper's free read-only API (no API token) to display current-week matchups, wins/losses standings, the latest completed transactions, and traded future picks.
+- The **League Activity** tab uses Sleeper's free read-only API (no API token) to display current-week matchup pairings (not numeric Lock-In scores), wins/losses standings, the latest completed transactions, and traded future picks.
 - The tab fetches data when opened, optionally on demand with Refresh, and checks again about every five minutes while the tab is visible. These are refreshes, not push alerts.
 - Player names are fetched from Sleeper's NBA directory when the transaction tab loads and cached locally for a short period; transactions fall back to Sleeper player IDs if names are unavailable.
 - No team dynasty valuation totals or fantasy owner fields are reintroduced into the valuation database; this section displays only publicly reported league activity. It does not influence player values or approve trades.
@@ -61,3 +61,8 @@ This is an **advisory-only** calculator, not an automatic trade-veto system. His
 ## Testing
 
 Before official league release, verify trade results against the spreadsheet, test unknown vs known picks, duplicate assets, premium brackets, roster space adjustments, offline launch, and both iOS/Android install flows. The PWA currently uses an SVG icon; PNG icons and device-specific polish are possible next enhancements.
+
+
+### Lock-In matchup scores
+
+Mamba Mentality uses Sleeper NBA Lock-In mode (`game_mode: 1`). We checked the current week matchup response: `points` equals the sum of `starters_points`, but these API values do not reliably represent the official game selections and lock-in totals. V2.4.2 deliberately hides numerical scores for this league rather than suggesting that public API totals are authoritative. Matchup pairs remain visible, with a link to view official scores in Sleeper. This is an accuracy safeguard, not a broken refresh. Do not re-enable public endpoint scores unless they have been verified against Sleeper's displayed Lock-In totals.
