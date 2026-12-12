@@ -7,6 +7,8 @@ const REFRESH_MS=5*60*1000;
 const $=id=>document.getElementById(id);
 const escape=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const state={league:null,users:[],rosters:[],matchups:[],transactions:[],picks:[],leg:1,updated:null,loading:false,timer:null,names:null,active:false};
+let playerNamesAttempted=false;
+const PLAYER_NAME_CACHE="mamba-metrics-sleeper-nba-names";
 const norm=x=>String(x??"");
 const formatInt=n=>Number(n||0).toLocaleString("en-US");
 function setStatus(msg){$("league-status").textContent=msg;}
@@ -31,6 +33,30 @@ function summaryTransaction(tx){
  for(const p of tx.draft_picks||[])actions.push(String(p.season)+" R"+p.round+" pick: "+teamLabel(p.previous_owner_id)+" → "+teamLabel(p.owner_id));
  if(!actions.length)actions.push(teams.length?teams.join(" ↔ "):"Completed");
  return {title,actions,when:safeDate(tx.status_updated||tx.created)};
+}
+function restorePlayerNames(){
+ try{const obj=JSON.parse(localStorage.getItem(PLAYER_NAME_CACHE)||"null");
+ if(obj&&obj.names&&typeof obj.names==="object"&&Date.now()-obj.saved<7*86400000)state.names=obj.names;}catch{}
+}
+async function loadPlayerNames(){
+ if(playerNamesAttempted||!state.transactions.length)return;
+ const needed=new Set();
+ for(const tx of state.transactions){Object.keys(tx.adds||{}).forEach(id=>needed.add(id));Object.keys(tx.drops||{}).forEach(id=>needed.add(id));}
+ if(!needed.size||[...needed].every(id=>state.names?.[id]))return;
+ playerNamesAttempted=true;
+ try{
+  const directory=await get("/players/nba");
+  const dict=directory&&typeof directory==="object"?(directory.players||directory):{};
+  const resolved={...(state.names||{})};
+  for(const id of needed){
+   const p=dict[id];if(!p||typeof p!=="object")continue;
+   const name=p.full_name||p.name||[p.first_name,p.last_name].filter(Boolean).join(" ");
+   if(name)resolved[id]=String(name);
+  }
+  state.names=resolved;
+  try{localStorage.setItem(PLAYER_NAME_CACHE,JSON.stringify({saved:Date.now(),names:resolved}));}catch{}
+  if(state.active)renderTransactions();
+ }catch{/* Sleeper player directory is optional: transaction feed remains usable without it. */}
 }
 function renderStandings(){
  const root=$("league-standings");root.replaceChildren();
@@ -96,7 +122,7 @@ async function refresh(force=false){
   if(!users.length||!rosters.length)throw new Error("League users or rosters were unavailable.");
   state.league=league;state.leg=leg;state.users=users;state.rosters=rosters;state.matchups=result(2,[]);state.picks=result(3,[]);
   const tx=new Map();for(let i=4;i<results.length;i++)for(const item of result(i,[])){if(item.transaction_id)tx.set(item.transaction_id,item);}
-  state.transactions=[...tx.values()];state.updated=new Date();render();
+  state.transactions=[...tx.values()];state.updated=new Date();render();void loadPlayerNames();
   const failed=results.filter(x=>x.status!=="fulfilled").length;
   setStatus(failed?"Connected to Sleeper · Some league information was unavailable":"Connected to Sleeper · Read-only league activity");
  }catch(e){setStatus("Could not refresh Sleeper activity. "+e.message);if(!state.updated)$("league-last-sync").textContent="No league data loaded.";}
@@ -104,6 +130,7 @@ async function refresh(force=false){
 }
 function onViewChange(){const active=$("league")?.classList.contains("active");state.active=!!active;if(active)refresh();if(state.timer){clearInterval(state.timer);state.timer=null;}if(active)state.timer=setInterval(()=>{if(!document.hidden)refresh()},REFRESH_MS);}
 function setup(){
+ restorePlayerNames();
  $("league-refresh").addEventListener("click",()=>refresh(true));
  document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>setTimeout(onViewChange,0)));
  window.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.active)refresh();});
