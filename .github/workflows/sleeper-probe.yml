@@ -13,7 +13,7 @@ jobs:
     steps:
       - name: Probe public Sleeper league endpoints (read only)
         env:
-          LEAGUE_ID: '13434204848254115841'
+          LEAGUE_ID: '1343420484825411584'
         run: |
           python3 - <<'PY'
           import json, os, urllib.request, urllib.error
