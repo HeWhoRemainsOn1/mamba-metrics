@@ -5,6 +5,9 @@ const data = window.MAMBA_DATA;
 const $=id=>document.getElementById(id);
 if(!data || !Array.isArray(data.players)) { document.body.insertAdjacentText("afterbegin","Player data is missing."); return; }
 const players=data.players;
+const playerAlerts=data.playerAlerts||{};
+const alertFor=name=>playerAlerts[name]||null;
+const alertLabel=name=>{const a=alertFor(name);return a?" · "+a.status+" ("+a.reported+")":"";};
 const playerByName=new Map(players.map(p=>[p.name,p]));
 const $all=(selector)=>Array.from(document.querySelectorAll(selector));
 const value=n=>Number(n).toLocaleString("en-US");
@@ -40,7 +43,7 @@ function addPlayer(side,name){if(state[side].length>=MAX_ASSETS){notify("Maximum
 function renderQuick(side){
  const box=$("quick-results-"+side),matches=quickMatches(side);box.replaceChildren();quickActive[side]=-1;
  if(!matches.length){clearQuick(side);return;}
- for(const p of matches){const option=document.createElement("button");option.className="quick-option";option.type="button";option.setAttribute("role","option");option.innerHTML='<div><strong>'+escapeHTML(p.name)+'</strong><small>'+escapeHTML(p.team)+' · '+escapeHTML(p.positions)+'</small></div><b>'+value(p.value)+'</b>';
+ for(const p of matches){const option=document.createElement("button");option.className="quick-option";option.type="button";option.setAttribute("role","option");option.innerHTML='<div><strong>'+escapeHTML(p.name)+'</strong><small>'+escapeHTML(p.team)+' · '+escapeHTML(p.positions)+escapeHTML(alertLabel(p.name))+'</small></div><b>'+value(p.value)+'</b>';
  option.addEventListener("click",()=>{if(addPlayer(side,p.name)){$("quick-"+side).value="";clearQuick(side);$("quick-"+side).focus();}});
  box.append(option);}
  box.hidden=false;$("quick-"+side).setAttribute("aria-expanded","true");
@@ -84,7 +87,7 @@ function renderAssets(side){
   const asset=state[side][i],row=document.createElement("div");row.className="asset";
   const left=document.createElement("div"),name=document.createElement("div"),detail=document.createElement("div");
   name.className="asset-name";name.textContent=assetText(asset);
-  detail.className="asset-detail";detail.textContent=asset.type==="player"?[playerByName.get(asset.name)?.team,playerByName.get(asset.name)?.positions].filter(Boolean).join(" · "):"Class multiplier: "+Number(asset.multiplier).toFixed(2);
+  detail.className="asset-detail";detail.textContent=asset.type==="player"?[playerByName.get(asset.name)?.team,playerByName.get(asset.name)?.positions].filter(Boolean).join(" · ")+alertLabel(asset.name):"Class multiplier: "+Number(asset.multiplier).toFixed(2);
   left.append(name,detail);
   const right=document.createElement("div");right.className="asset-right";
   const score=document.createElement("strong");score.textContent=value(assetValue(asset));
@@ -124,7 +127,7 @@ function render(){
 }
 function report(){
  const a=calculate("a"),b=calculate("b"),pct=100*Math.abs(a.total-b.total)/Math.max(a.total,b.total);
- return ["MAMBA METRICS — DYNASTY TRADE","Data snapshot: "+data.snapshotDate,"","Team A receives:",...state.a.map(x=>"• "+assetText(x)+" — "+value(assetValue(x))),"Adjusted total: "+value(a.total),"","Team B receives:",...state.b.map(x=>"• "+assetText(x)+" — "+value(assetValue(x))),"Adjusted total: "+value(b.total),"","Trade difference: "+pct.toFixed(1)+"%",$("verdict-title").textContent,"Assessment: "+$("verdict-detail").textContent,"","Advisory only. Confirm pick ownership."].join("\n");
+ return ["MAMBA METRICS — DYNASTY TRADE","Data snapshot: "+data.snapshotDate,"","Team A receives:",...state.a.map(x=>"• "+assetText(x)+(x.type==="player"?alertLabel(x.name):"")+" — "+value(assetValue(x))),"Adjusted total: "+value(a.total),"","Team B receives:",...state.b.map(x=>"• "+assetText(x)+(x.type==="player"?alertLabel(x.name):"")+" — "+value(assetValue(x))),"Adjusted total: "+value(b.total),"","Trade difference: "+pct.toFixed(1)+"%",$("verdict-title").textContent,"Assessment: "+$("verdict-detail").textContent,"","Advisory only. Injury alerts are dated, manually maintained, and do not alter baseline values. Confirm current status and pick ownership."].join("\n");
 }
 async function copyResult(){try{await navigator.clipboard.writeText(report());notify("Trade copied to clipboard");}catch{notify("Copy unavailable in this browser");}}
 async function shareResult(){if(navigator.share){try{await navigator.share({title:"Mamba Metrics trade",text:report()});}catch(e){if(e.name!=="AbortError")notify("Sharing unavailable");}}else await copyResult();}
@@ -140,7 +143,7 @@ function renderPlayerOptions(query){
  const q=query.trim().toLocaleLowerCase(),box=$("player-options");box.replaceChildren();
  const filtered=players.filter(p=>[p.name,p.team].some(f=>f.toLocaleLowerCase().includes(q))).slice(0,35);
  if(!filtered.length){box.textContent="No matching players";return;}
- for(const p of filtered){const button=document.createElement("button");button.type="button";button.className="player-choice";button.innerHTML="<div><strong>"+escapeHTML(p.name)+"</strong><div class='rank-sub'>"+escapeHTML(p.positions)+" · "+escapeHTML(p.team)+" · #"+p.rank+"</div></div><span>"+value(p.value)+"</span>";
+ for(const p of filtered){const button=document.createElement("button");button.type="button";button.className="player-choice";button.innerHTML="<div><strong>"+escapeHTML(p.name)+"</strong><div class='rank-sub'>"+escapeHTML(p.positions)+" · "+escapeHTML(p.team)+" · #"+p.rank+escapeHTML(alertLabel(p.name))+"</div></div><span>"+value(p.value)+"</span>";
   button.addEventListener("click",()=>{const next={type:"player",name:p.name};if([...state.a,...state.b].some(x=>x.type==="player"&&x.name===p.name)){$("dialog-error").textContent="That player is already in this trade.";return;}if(addPlayer(state.side,p.name))$("asset-dialog").close();});
   box.append(button);
  }
@@ -191,7 +194,7 @@ function renderRankings(){
  const box=$("rank-list");box.replaceChildren();
  const frag=document.createDocumentFragment();
  for(const p of selected.slice(state.rankPage*rankingPageSize,(state.rankPage+1)*rankingPageSize)){
-  const item=document.createElement("div");item.className="rank-item";item.innerHTML='<span class="rank-num">#'+p.rank+'</span><div class="rank-info"><div class="rank-name">'+escapeHTML(p.name)+'</div><div class="rank-sub">'+escapeHTML(p.team)+' · '+escapeHTML(p.positions)+' · Age '+p.age+'</div></div><div class="rank-value">'+value(p.value)+'<small>'+p.fppg.toFixed(2)+' FPPG</small></div>';frag.append(item);
+  const item=document.createElement("div");item.className="rank-item";item.innerHTML='<span class="rank-num">#'+p.rank+'</span><div class="rank-info"><div class="rank-name">'+escapeHTML(p.name)+'</div><div class="rank-sub">'+escapeHTML(p.team)+' · '+escapeHTML(p.positions)+' · Age '+p.age+escapeHTML(alertLabel(p.name))+'</div></div><div class="rank-value">'+value(p.value)+'<small>'+p.fppg.toFixed(2)+' FPPG</small></div>';frag.append(item);
  }
  box.append(frag);$("rank-page").textContent=(selected.length?(state.rankPage+1):0)+" / "+totalPages+" · "+selected.length+" players";$("rank-prev").disabled=state.rankPage===0;$("rank-next").disabled=state.rankPage>=totalPages-1;
 }
