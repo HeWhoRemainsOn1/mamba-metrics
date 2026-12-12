@@ -108,6 +108,7 @@ jobs:
                           print("CROWN_ROSTER_PLAYER_NAMES",json.dumps(names,ensure_ascii=False))
                       if rid==11:
                           print("BOOKER_TEAM_ROSTER_PLAYER_NAMES",json.dumps(names,ensure_ascii=False))
+                      print("ALL_TEAM_PLAYERS",rid,json.dumps(names,ensure_ascii=False))
                       if any("Devin Booker"==n[0] for n in names):
                           print("BOOKER_CURRENT_ROSTER",rid,json.dumps([n for n in names if n[0]=="Devin Booker"],ensure_ascii=False))
           except Exception as ex:print("PLAYER_RESOLUTION_FAILED",type(ex).__name__,str(ex)[:140])
