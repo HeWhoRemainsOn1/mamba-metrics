@@ -70,6 +70,12 @@ jobs:
                   print("MATCHUP_SCORE_FIELDS:", "roster:",row.get("roster_id"),"points:",row.get("points"),"custom_points:",row.get("custom_points"),"starter_sum:",round(sum(vals),2),"starter_count:",len(sp),"sample_players:",sample)
 
           call("transactions","/league/"+lid+"/transactions/"+str(leg))
+          for week in range(max(1,leg-3),leg+1):
+              tx=call("transactions_week_"+str(week),"/league/"+lid+"/transactions/"+str(week))
+              if isinstance(tx,list):
+                  from collections import Counter
+                  print("TX_WEEK_DIAGNOSTIC",week,"statuses:",dict(Counter(x.get("status","none") for x in tx)),"types:",dict(Counter(x.get("type","none") for x in tx)),"complete_count:",sum(x.get("status")=="complete" for x in tx))
+
           call("traded_picks","/league/"+lid+"/traded_picks")
           try:
               req=urllib.request.Request(base+"/players/nba",headers={"User-Agent":"MambaMetricsLeagueCheck/1.0","Accept":"application/json"})
