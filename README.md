@@ -23,7 +23,7 @@ Mobile-first, installable dynasty basketball trade calculator for the **Mamba Me
 ## Live Sleeper league activity (V2.4)
 
 - Verified Sleeper NBA league ID: `1343420484825411584` (Mamba Mentality, 2026, 12 teams).
-- The **League Activity** tab uses Sleeper's free read-only API (no API token) to display current-week matchup pairings (not numeric Lock-In scores), wins/losses standings, the latest completed transactions, and traded future picks.
+- The **League Activity** tab uses Sleeper's free read-only API (no API token) to display wins/losses standings and the latest completed transactions. Weekly matchups and traded picks have been removed from the League Activity view.
 - The tab fetches data when opened, optionally on demand with Refresh, and checks again about every five minutes while the tab is visible. These are refreshes, not push alerts.
 - Player names are fetched from Sleeper's NBA directory when the transaction tab loads and cached locally for a short period; transactions fall back to Sleeper player IDs if names are unavailable.
 - No team dynasty valuation totals or fantasy owner fields are reintroduced into the valuation database; this section displays only publicly reported league activity. It does not influence player values or approve trades.
