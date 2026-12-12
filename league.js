@@ -77,7 +77,14 @@ function renderMatchups(){
  for(const [id,teams] of ordered){
   const el=document.createElement("div");el.className="matchup-pair";
   const title=document.createElement("small");title.textContent="MATCHUP "+id;el.append(title);
-  for(const t of teams){const line=document.createElement("div");line.className="matchup-team";const name=document.createElement("span");name.textContent=teamLabel(t.roster_id);const pts=document.createElement("strong");const n=Number(t.custom_points??t.points);pts.textContent=Number.isFinite(n)?n.toFixed(1):"—";line.append(name,pts);el.append(line);}
+  for(const t of teams){
+   const line=document.createElement("div");line.className="matchup-team";
+   const name=document.createElement("span");name.textContent=teamLabel(t.roster_id);
+   const pts=document.createElement("strong");
+   if(Number(state.league?.settings?.game_mode)===1){pts.textContent="View in Sleeper";pts.className="sleeper-only-score";}
+   else {const n=t.custom_points??t.points;pts.textContent=n!==null&&n!==undefined&&Number.isFinite(Number(n))?Number(n).toFixed(1):"—";}
+   line.append(name,pts);el.append(line);
+  }
   root.append(el);
  }
 }
