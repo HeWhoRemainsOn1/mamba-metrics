@@ -138,7 +138,7 @@ function openAssetDialog(side,type){
 }
 function renderPlayerOptions(query){
  const q=query.trim().toLocaleLowerCase(),box=$("player-options");box.replaceChildren();
- const filtered=players.filter(p=>[p.name,p.team,p.owner].some(f=>f.toLocaleLowerCase().includes(q))).slice(0,35);
+ const filtered=players.filter(p=>[p.name,p.team].some(f=>f.toLocaleLowerCase().includes(q))).slice(0,35);
  if(!filtered.length){box.textContent="No matching players";return;}
  for(const p of filtered){const button=document.createElement("button");button.type="button";button.className="player-choice";button.innerHTML="<div><strong>"+escapeHTML(p.name)+"</strong><div class='rank-sub'>"+escapeHTML(p.positions)+" · "+escapeHTML(p.team)+" · #"+p.rank+"</div></div><span>"+value(p.value)+"</span>";
   button.addEventListener("click",()=>{const next={type:"player",name:p.name};if([...state.a,...state.b].some(x=>x.type==="player"&&x.name===p.name)){$("dialog-error").textContent="That player is already in this trade.";return;}if(addPlayer(state.side,p.name))$("asset-dialog").close();});
@@ -186,19 +186,14 @@ function confirmPick(){
 let rankingPageSize=40;
 function renderRankings(){
  const q=state.rankSearch.trim().toLocaleLowerCase(),pos=state.rankPos;
- const selected=players.filter(p=>(!pos||p.positions.split(" ").includes(pos))&&(!q||[p.name,p.team,p.positions,p.owner].some(x=>x.toLocaleLowerCase().includes(q))));
+ const selected=players.filter(p=>(!pos||p.positions.split(" ").includes(pos))&&(!q||[p.name,p.team,p.positions].some(x=>x.toLocaleLowerCase().includes(q))));
  const totalPages=Math.max(1,Math.ceil(selected.length/rankingPageSize));state.rankPage=Math.min(Math.max(0,state.rankPage),totalPages-1);
  const box=$("rank-list");box.replaceChildren();
  const frag=document.createDocumentFragment();
  for(const p of selected.slice(state.rankPage*rankingPageSize,(state.rankPage+1)*rankingPageSize)){
-  const item=document.createElement("div");item.className="rank-item";item.innerHTML='<span class="rank-num">#'+p.rank+'</span><div class="rank-info"><div class="rank-name">'+escapeHTML(p.name)+'</div><div class="rank-sub">'+escapeHTML(p.team)+' · '+escapeHTML(p.positions)+' · Age '+p.age+' · '+escapeHTML(p.owner)+'</div></div><div class="rank-value">'+value(p.value)+'<small>'+p.fppg.toFixed(2)+' FPPG</small></div>';frag.append(item);
+  const item=document.createElement("div");item.className="rank-item";item.innerHTML='<span class="rank-num">#'+p.rank+'</span><div class="rank-info"><div class="rank-name">'+escapeHTML(p.name)+'</div><div class="rank-sub">'+escapeHTML(p.team)+' · '+escapeHTML(p.positions)+' · Age '+p.age+'</div></div><div class="rank-value">'+value(p.value)+'<small>'+p.fppg.toFixed(2)+' FPPG</small></div>';frag.append(item);
  }
  box.append(frag);$("rank-page").textContent=(selected.length?(state.rankPage+1):0)+" / "+totalPages+" · "+selected.length+" players";$("rank-prev").disabled=state.rankPage===0;$("rank-next").disabled=state.rankPage>=totalPages-1;
-}
-function renderTeams(){
- const map=new Map();for(const p of players){if(p.owner==="Waivers")continue;const rec=map.get(p.owner)||{name:p.owner,count:0,total:0};rec.count++;rec.total+=p.value;map.set(p.owner,rec);}
- const arr=[...map.values()].sort((a,b)=>b.total-a.total);
- $("team-list").innerHTML=arr.map((t,i)=>'<div class="team-item"><span class="rank-num">#'+(i+1)+'</span><div class="team-info"><div class="rank-name">'+escapeHTML(t.name)+'</div><div class="rank-sub">'+t.count+' ranked players · picks excluded</div></div><span class="rank-value">'+value(t.total)+'</span></div>').join("");
 }
 function renderPicks(){
  const year=+$("picks-year").value,round=+$("picks-round").value,box=$("picks-list");box.replaceChildren();
@@ -242,7 +237,7 @@ function setup(){
  $("picks-year").addEventListener("change",renderPicks);$("picks-round").addEventListener("change",renderPicks);
  const rules=[["Year range","2027–2031"],["Class multiplier","0.80–1.20"],["Pick annual retention","90%"],["Unknown pick slot","Average of 12 selections"],["Elite premium","3% at 6,000 · 5% at 7,000 · 8% at 8,000 · 10% at 9,000"],["Elite premium applies to","Top player only, not picks"],["Roster space cost","500 per net extra player beyond free spots"],["Trade difference","Gap ÷ larger adjusted total"],["Assessment tiers","≤5% excellent, ≤10% fair, ≤15% slight, ≤20% review, ≤30% significant, >30% heavily lopsided"]];
  $("rules").innerHTML=rules.map(([k,v])=>'<div class="rule-row"><span>'+escapeHTML(k)+'</span><span>'+escapeHTML(v)+'</span></div>').join("");
- loadSaved();render();renderRankings();renderTeams();renderPicks();
+ loadSaved();render();renderRankings();renderPicks();
  if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{}));
  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install").hidden=false;});
  $("install").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("install").hidden=true;});
