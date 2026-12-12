@@ -76,7 +76,7 @@ function calculate(side){
  const rosterCost=Math.max(0,inbound-outbound-state.spots[side])*data.rosterCost;
  return {raw,premium,rosterCost,total:Math.max(0,raw+premium-rosterCost)};
 }
-function assetText(asset){if(asset.type==="player")return asset.name;return asset.year+" round "+asset.round+" "+(asset.slot===0?"unknown":String(asset.round)+"."+String(asset.slot).padStart(2,"0"))+" (from "+asset.owner+")";}
+function assetText(asset){if(asset.type==="player")return asset.name;const rd=asset.round===1?"1st":asset.round===2?"2nd":"3rd";return asset.year+" "+(asset.slot===0?rd+" (unknown)":"Pick "+asset.round+"."+String(asset.slot).padStart(2,"0"))+" ("+asset.owner+")";}
 function renderAssets(side){
  const el=$("assets-"+side);el.replaceChildren();
  if(!state[side].length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No assets selected yet";el.append(empty);}
@@ -122,7 +122,7 @@ function openAssetDialog(side,type){
  state.side=side;state.assetType=type;$("dialog-title").textContent=type==="player"?"Add player to Team "+side.toUpperCase():"Add draft pick to Team "+side.toUpperCase();
  $("player-fields").hidden=type!=="player";$("pick-fields").hidden=type!=="pick";$("dialog-error").textContent="";
  if(type==="player"){$("player-search").value="";renderPlayerOptions("");}
- else{$("pick-year").value="2027";$("pick-round").value="1";$("pick-slot").value="0";$("pick-owner").value="";$("pick-class").value="1";estimatePick();}
+ else{loadPickPrefs();setPickMode("unknown");$("pick-class").value="1";estimatePick();}
  $("asset-dialog").showModal();if(type==="player")$("player-search").focus();
 }
 function renderPlayerOptions(query){
@@ -134,13 +134,43 @@ function renderPlayerOptions(query){
   box.append(button);
  }
 }
-function estimatePick(){const p={type:"pick",year:+$("pick-year").value,round:+$("pick-round").value,slot:+$("pick-slot").value,multiplier:+$("pick-class").value};$("pick-estimate").textContent=Number.isFinite(getPickValue(p))?"Estimated pick value: "+value(getPickValue(p)):"Multiplier must be 0.8 to 1.2.";}
+const OWNER_NAMES=["Waffle House","THE CROWN COLLECTOR","Shake Shack","Jayson TaintYum","Team ethansmethan13","Team ShaDo07","All I See Is GREEN BEANS","Texas Roadhouse","Applebee’s","SabrinaDa3PointWitch","One Man Mike","PhoShizzle"];
+const PICK_PREF_KEY="mamba-metrics-pick-preferences";
+function populatePickOwners(){
+ const select=$("pick-owner");for(const name of OWNER_NAMES){const option=document.createElement("option");option.value=name;option.textContent=name;select.append(option);}
+ const other=document.createElement("option");other.value="__other__";other.textContent="Other / renamed team…";select.append(other);
+}
+function getPickMode(){return document.querySelector('input[name="pick-mode"]:checked')?.value||"unknown";}
+function setPickMode(mode){const input=document.querySelector('input[name="pick-mode"][value="'+mode+'"]');if(input)input.checked=true;
+ $("pick-slot-row").hidden=mode!=="specific";$("pick-slot").value=mode==="specific"?"1":"0";estimatePick();}
+function pickOwner(){return $("pick-owner").value==="__other__"?$("pick-other-owner").value.trim():$("pick-owner").value;}
+function toggleOtherOwner(){$("pick-other-row").hidden=$("pick-owner").value!=="__other__";estimatePick();}
+function loadPickPrefs(){let prefs={year:"2027",owner:""};try{prefs={...prefs,...JSON.parse(localStorage.getItem(PICK_PREF_KEY)||"{}")};}catch{}
+ $("pick-year").value=[2027,2028,2029,2030,2031].includes(+prefs.year)?String(prefs.year):"2027";
+ $("pick-round").value="1";$("pick-slot").value="0";
+ $("pick-owner").value=OWNER_NAMES.includes(prefs.owner)?prefs.owner:prefs.owner?"__other__":"";
+ $("pick-other-owner").value=OWNER_NAMES.includes(prefs.owner)?"":prefs.owner||"";toggleOtherOwner();
+}
+function savePickPrefs(pick){try{localStorage.setItem(PICK_PREF_KEY,JSON.stringify({year:pick.year,owner:pick.owner}));}catch{}}
+function highlightPreset(){
+ const year=$("pick-year").value,round=$("pick-round").value,unknown=getPickMode()==="unknown";
+ document.querySelectorAll("[data-preset-year]").forEach(btn=>{const active=unknown&&btn.dataset.presetYear===year&&btn.dataset.presetRound===round;btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active));});
+}
+function estimatePick(){
+ const p={type:"pick",year:+$("pick-year").value,round:+$("pick-round").value,slot:getPickMode()==="unknown"?0:+$("pick-slot").value,multiplier:+$("pick-class").value};
+ const rd=p.round===1?"1st":p.round===2?"2nd":"3rd";
+ const owner=pickOwner();$("pick-preview-name").textContent=p.year+" "+(p.slot===0?rd+" (unknown)":"Pick "+p.round+"."+String(p.slot).padStart(2,"0"))+(owner?" ("+owner+")":"");
+ $("pick-class-label").textContent=p.multiplier.toFixed(2)+"×";
+ $("pick-estimate").textContent=Number.isFinite(getPickValue(p))?"Estimated pick value: "+value(getPickValue(p)):"Check the multiplier (0.80–1.20).";
+ highlightPreset();
+}
 function confirmPick(){
- const p={type:"pick",year:+$("pick-year").value,round:+$("pick-round").value,slot:+$("pick-slot").value,owner:$("pick-owner").value.trim(),multiplier:+$("pick-class").value};
- if(!p.owner){$("dialog-error").textContent="Original team is required for every pick.";return;}
+ const p={type:"pick",year:+$("pick-year").value,round:+$("pick-round").value,slot:getPickMode()==="unknown"?0:+$("pick-slot").value,owner:pickOwner(),multiplier:+$("pick-class").value};
+ if(!p.owner){$("dialog-error").textContent="Choose the original team for this pick.";return;}
  if(!Number.isFinite(getPickValue(p))){$("dialog-error").textContent="Check year, round, slot, and multiplier.";return;}
  if([...state.a,...state.b].some(x=>idKey(x)===idKey(p)||originalPickKey(x)===originalPickKey(p))){$("dialog-error").textContent="This selection or original team's pick is already included.";return;}
- remember();state[state.side].push(p);$("asset-dialog").close();commit();
+ if(state[state.side].length>=MAX_ASSETS){$("dialog-error").textContent="Maximum eight assets per side.";return;}
+ remember();state[state.side].push(p);savePickPrefs(p);$("asset-dialog").close();commit();
 }
 let rankingPageSize=40;
 function renderRankings(){
@@ -186,7 +216,12 @@ function setup(){
  }
  for(const side of ["a","b"]){$("spots-"+side).addEventListener("focus",()=>{remember();});$("spots-"+side).addEventListener("input",e=>{const n=Number(e.target.value);state.spots[side]=Number.isFinite(n)?Math.max(0,Math.min(30,Math.floor(n))):0;commit();});}
  $("player-search").addEventListener("input",e=>renderPlayerOptions(e.target.value));
+ populatePickOwners();
  ["pick-year","pick-round","pick-slot","pick-class"].forEach(id=>$(id).addEventListener("input",estimatePick));
+ $("pick-owner").addEventListener("change",toggleOtherOwner);
+ $("pick-other-owner").addEventListener("input",estimatePick);
+ document.querySelectorAll('input[name="pick-mode"]').forEach(input=>input.addEventListener("change",()=>setPickMode(input.value)));
+ document.querySelectorAll("[data-preset-year]").forEach(btn=>btn.addEventListener("click",()=>{$("pick-year").value=btn.dataset.presetYear;$("pick-round").value=btn.dataset.presetRound;setPickMode("unknown");$("dialog-error").textContent="";}));
  $("confirm-pick").addEventListener("click",confirmPick);
  $("copy-trade").addEventListener("click",copyResult);$("share-trade").addEventListener("click",shareResult);
  $("rank-search").addEventListener("input",e=>{state.rankSearch=e.target.value;state.rankPage=0;renderRankings();});
