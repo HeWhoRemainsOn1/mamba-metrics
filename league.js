@@ -13,7 +13,22 @@ const norm=x=>String(x??"");
 const formatInt=n=>Number(n||0).toLocaleString("en-US");
 function setStatus(msg){$("league-status").textContent=msg;}
 function safeDate(ms){const n=Number(ms);if(!n||!Number.isFinite(n))return "";return new Date(n).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});}
-async function get(route){const response=await fetch(API+route,{cache:"no-store",headers:{Accept:"application/json"}});if(!response.ok)throw new Error("Sleeper returned HTTP "+response.status);return response.json();}
+async function get(route){
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   const response=await fetch(API+route,{cache:"no-store",headers:{Accept:"application/json"}});
+   if(!response.ok){
+    const error=new Error("Sleeper returned HTTP "+response.status);
+    if((response.status===429||response.status>=500)&&attempt<2){await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)));continue;}
+    throw error;
+   }
+   return await response.json();
+  }catch(error){
+   if(attempt<2&&error instanceof TypeError){await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)));continue;}
+   throw error;
+  }
+ }
+}
 function ownerById(userId){return state.users.find(u=>norm(u.user_id)===norm(userId));}
 function rosterById(id){return state.rosters.find(r=>norm(r.roster_id)===norm(id));}
 function teamLabel(rosterId){
@@ -89,29 +104,64 @@ function render(){
  $("league-last-sync").textContent=state.updated?"Last refreshed: "+state.updated.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}):"";
  renderStandings();renderTransactions();
 }
+const LAST_GOOD_CACHE="mamba-metrics-sleeper-activity-v2";
+function restoreActivity(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(LAST_GOOD_CACHE)||"null");
+  if(!saved||!Array.isArray(saved.rosters)||!Array.isArray(saved.transactions)||!Array.isArray(saved.users))return;
+  if(!saved.time||Date.now()-saved.time>24*60*60*1000)return;
+  state.league=saved.league||null;state.leg=saved.leg||1;
+  state.users=saved.users;state.rosters=saved.rosters;state.transactions=saved.transactions;
+  state.updated=new Date(saved.time);render();
+  setStatus("Showing last saved league activity · Tap Refresh now for latest");
+ }catch{}
+}
+function saveActivity(){try{
+ localStorage.setItem(LAST_GOOD_CACHE,JSON.stringify({time:Date.now(),league:state.league,leg:state.leg,users:state.users,rosters:state.rosters,transactions:state.transactions}));
+}catch{}}
 async function refresh(force=false){
  if(state.loading||(!force&&state.updated&&Date.now()-state.updated.getTime()<REFRESH_MS))return;
- state.loading=true;$("league-refresh").disabled=true;setStatus("Connecting to Sleeper…");
+ state.loading=true;$("league-refresh").disabled=true;setStatus("Refreshing league activity from Sleeper…");
+ const base="/league/"+LEAGUE_ID;
+ const notes=[];
  try{
-  const league=await get("/league/"+LEAGUE_ID);
-  if(!league||league.sport!=="nba")throw new Error("This ID did not return an NBA league.");
-  const leg=Math.max(1,Number(league.settings?.leg)||1);
-  const routes=["/league/"+LEAGUE_ID+"/users","/league/"+LEAGUE_ID+"/rosters",...Array.from({length:4},(_,i)=>"/league/"+LEAGUE_ID+"/transactions/"+Math.max(1,leg-i))];
+  let league=state.league;
+  try{
+   const latest=await get(base);if(!latest||latest.sport!=="nba")throw new Error("Unexpected league data.");
+   league=latest;
+  }catch(e){if(!league){notes.push("League details: "+e.message);}else notes.push("Using saved league details");}
+  const leg=Math.max(1,Number(league?.settings?.leg)||Number(state.leg)||1);
+  const routes=[base+"/users",base+"/rosters",...Array.from({length:4},(_,i)=>base+"/transactions/"+Math.max(1,leg-i))];
   const results=await Promise.allSettled(routes.map(get));
-  const result=(i,fallback)=>results[i].status==="fulfilled"&&Array.isArray(results[i].value)?results[i].value:fallback;
-  const users=result(0,[]),rosters=result(1,[]);
-  if(!users.length||!rosters.length)throw new Error("League users or rosters were unavailable.");
-  state.league=league;state.leg=leg;state.users=users;state.rosters=rosters;
-  const tx=new Map();for(let i=2;i<results.length;i++)for(const item of result(i,[])){if(item.transaction_id)tx.set(item.transaction_id,item);}
-  state.transactions=[...tx.values()];state.updated=new Date();render();void loadPlayerNames();
-  const failed=results.filter(x=>x.status!=="fulfilled").length;
-  setStatus(failed?"Connected to Sleeper · Some league information was unavailable":"Connected to Sleeper · Read-only league activity");
- }catch(e){setStatus("Could not refresh Sleeper activity. "+e.message);if(!state.updated)$("league-last-sync").textContent="No league data loaded.";}
- finally{state.loading=false;$("league-refresh").disabled=false;}
+  const arrayAt=i=>results[i].status==="fulfilled"&&Array.isArray(results[i].value)?results[i].value:null;
+  const users=arrayAt(0),rosters=arrayAt(1);
+  if(users)state.users=users;else notes.push("Team names unavailable");
+  if(rosters)state.rosters=rosters;else notes.push("Rosters unavailable");
+  const tx=new Map();
+  let successfulWeeks=0;
+  for(let i=2;i<results.length;i++){
+   const data=arrayAt(i);
+   if(!data){notes.push("Week "+Math.max(1,leg-(i-2))+" transactions unavailable");continue;}
+   successfulWeeks++;
+   for(const item of data)if(item&&item.transaction_id)tx.set(item.transaction_id,item);
+  }
+  if(successfulWeeks>0){state.transactions=[...tx.values()];}
+  state.league=league;state.leg=leg;
+  const received=!!users||!!rosters||successfulWeeks>0;
+  if(!received)throw new Error("Sleeper could not return standings or transactions. Check internet access or try Refresh now.");
+  state.updated=new Date();render();saveActivity();
+  if(successfulWeeks>0)void loadPlayerNames();
+  const count=state.transactions.filter(x=>x.status==="complete").length;
+  setStatus(notes.length?"Sleeper partially loaded · "+count+" completed transactions · "+notes.join("; "):"Connected to Sleeper · "+count+" completed transactions");
+ }catch(e){
+  setStatus("Could not refresh Sleeper activity: "+e.message+(state.updated?" · Showing last loaded data":""));
+  if(!state.updated)$("league-last-sync").textContent="Connection unsuccessful. Tap Refresh now to retry.";
+ }finally{state.loading=false;$("league-refresh").disabled=false;}
 }
 function onViewChange(){const active=$("league")?.classList.contains("active");state.active=!!active;if(active)refresh();if(state.timer){clearInterval(state.timer);state.timer=null;}if(active)state.timer=setInterval(()=>{if(!document.hidden)refresh()},REFRESH_MS);}
 function setup(){
  restorePlayerNames();
+ restoreActivity();
  $("league-refresh").addEventListener("click",()=>refresh(true));
  document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>setTimeout(onViewChange,0)));
  window.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.active)refresh();});
