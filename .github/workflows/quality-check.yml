@@ -1,0 +1,41 @@
+name: Mamba Metrics quality checks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'app.js'
+      - 'data.js'
+      - 'league.js'
+      - 'index.html'
+      - 'sw.js'
+      - 'tests/**'
+      - '.github/workflows/quality-check.yml'
+  pull_request:
+    paths:
+      - 'app.js'
+      - 'data.js'
+      - 'league.js'
+      - 'index.html'
+      - 'sw.js'
+      - 'tests/**'
+permissions:
+  contents: read
+jobs:
+  regression-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify JavaScript syntax
+        run: |
+          node --check app.js
+          node --check league.js
+          node --check data.js
+          node --check sw.js
+      - name: Run trade valuation and privacy regression tests
+        run: node --test tests/quality.test.cjs
