@@ -1,0 +1,163 @@
+/* Mamba Metrics v2.0 PWA preview — V1.0 fixed valuation rules. No analytics or external APIs. */
+(() => {
+"use strict";
+const data = window.MAMBA_DATA;
+const $=id=>document.getElementById(id);
+if(!data || !Array.isArray(data.players)) { document.body.insertAdjacentText("afterbegin","Player data is missing."); return; }
+const players=data.players;
+const playerByName=new Map(players.map(p=>[p.name,p]));
+const $all=(selector)=>Array.from(document.querySelectorAll(selector));
+const value=n=>Number(n).toLocaleString("en-US");
+const escapeHTML=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const state={a:[],b:[],spots:{a:0,b:0},rankSearch:"",rankPos:"",rankPage:0,side:"a",assetType:"player"};
+const MAX_ASSETS=8;
+let installPrompt=null,toastTimeout=null;
+function notify(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.remove("show"),3000);}
+function getPickValue(p){
+ const year=Number(p.year),round=Number(p.round),slot=Number(p.slot),factor=Number(p.multiplier);
+ if(!Number.isInteger(year)||year<2027||year>2031||![1,2,3].includes(round)||!Number.isInteger(slot)||slot<0||slot>12||!Number.isFinite(factor)||factor<.8||factor>1.2)return NaN;
+ let base=slot===0?data.draft.reduce((sum,row)=>sum+row[round-1],0)/12:data.draft[slot-1][round-1];
+ return Math.round(Math.min(10000,base*Math.pow(data.annualRetention,year-data.baseYear)*factor));
+}
+function idKey(p){if(p.type==="player")return "P:"+p.name.trim().toLocaleLowerCase();return p.slot>0?"S:"+p.year+":"+p.round+":"+p.slot:"O:"+p.year+":"+p.round+":"+p.owner.trim().toLocaleLowerCase();}
+function originalPickKey(p){return p.type==="pick"?p.year+":"+p.round+":"+p.owner.trim().toLocaleLowerCase():"";}
+function validate(){
+ if(!state.a.length||!state.b.length)return "Select at least one asset on each side.";
+ const all=[...state.a,...state.b],ids=new Set(),owners=new Set();
+ for(const asset of all){
+  if(asset.type==="player"&&!playerByName.has(asset.name))return "An unrecognized player was selected.";
+  if(asset.type==="pick"&&(!asset.owner||!asset.owner.trim()))return "Enter the original team for every draft pick.";
+  if(asset.type==="pick"&&!Number.isFinite(getPickValue(asset)))return "One or more draft picks have invalid details.";
+  const key=idKey(asset);if(ids.has(key))return "A player or selection appears more than once.";ids.add(key);
+  if(asset.type==="pick"){const orig=originalPickKey(asset);if(owners.has(orig))return "The same original team's year/round pick appears more than once.";owners.add(orig);}
+ }
+ return "";
+}
+function assetValue(asset){return asset.type==="player"?(playerByName.get(asset.name)?.value||0):getPickValue(asset);}
+function calculate(side){
+ const a=state[side],b=state[side==="a"?"b":"a"];
+ const raw=a.reduce((sum,x)=>sum+assetValue(x),0);
+ const top=Math.max(0,...a.filter(x=>x.type==="player").map(assetValue));
+ let premiumPct=0;for(const [minimum,pct] of data.elitePremium)if(top>=minimum)premiumPct=pct;
+ const premium=Math.round(top*premiumPct);
+ const inbound=a.filter(x=>x.type==="player").length,outbound=b.filter(x=>x.type==="player").length;
+ const rosterCost=Math.max(0,inbound-outbound-state.spots[side])*data.rosterCost;
+ return {raw,premium,rosterCost,total:Math.max(0,raw+premium-rosterCost)};
+}
+function assetText(asset){if(asset.type==="player")return asset.name;return asset.year+" round "+asset.round+" "+(asset.slot===0?"unknown":String(asset.round)+"."+String(asset.slot).padStart(2,"0"))+" (from "+asset.owner+")";}
+function renderAssets(side){
+ const el=$("assets-"+side);el.replaceChildren();
+ if(!state[side].length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No assets selected yet";el.append(empty);}
+ for(let i=0;i<state[side].length;i++){
+  const asset=state[side][i],row=document.createElement("div");row.className="asset";
+  const left=document.createElement("div"),name=document.createElement("div"),detail=document.createElement("div");
+  name.className="asset-name";name.textContent=assetText(asset);
+  detail.className="asset-detail";detail.textContent=asset.type==="player"?[playerByName.get(asset.name)?.team,playerByName.get(asset.name)?.positions].filter(Boolean).join(" · "):"Class multiplier: "+Number(asset.multiplier).toFixed(2);
+  left.append(name,detail);
+  const right=document.createElement("div");right.className="asset-right";
+  const score=document.createElement("strong");score.textContent=value(assetValue(asset));
+  const remove=document.createElement("button");remove.className="icon-button";remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Remove "+assetText(asset));remove.addEventListener("click",()=>{state[side].splice(i,1);render();});
+  right.append(score,remove);row.append(left,right);el.append(row);
+ }
+ $all('[data-add="'+side+'"]').forEach(el=>el.disabled=state[side].length>=MAX_ASSETS);
+}
+function render(){
+ renderAssets("a");renderAssets("b");
+ const a=calculate("a"),b=calculate("b"),error=validate();
+ for(const [side,c] of [["a",a],["b",b]]){
+  $("total-"+side).textContent=value(c.total);
+  $("breakdown-"+side).textContent="Raw "+value(c.raw)+" · Elite +"+value(c.premium)+" · Roster −"+value(c.rosterCost);
+ }
+ const sum=a.total+b.total;$("bar-a").style.width=(sum?100*a.total/sum:50)+"%";
+ $("bar-b").style.width=(sum?100*b.total/sum:50)+"%";
+ $("validation").textContent=error;
+ const pct=Math.max(a.total,b.total)>0?100*Math.abs(a.total-b.total)/Math.max(a.total,b.total):0;
+ $("difference").textContent=error?"—":pct.toFixed(1)+"%";
+ const labels=[[5,"Excellent balance"],[10,"Fair trade"],[15,"Slight advantage"],[20,"Review recommended"],[30,"Significant advantage"],[Infinity,"Heavily lopsided"]];
+ $("verdict-title").textContent=error?"Select valid assets":labels.find(([limit])=>pct<=limit)[1];
+ const favored=a.total===b.total?"Neither team favored":a.total>b.total?"Team A favored":"Team B favored";
+ $("verdict-detail").textContent=error?"Fix the validation warning to evaluate this trade.":favored+" · "+value(Math.abs(a.total-b.total))+" adjusted points apart";
+ $("copy-trade").disabled=!!error;$("share-trade").disabled=!!error;
+}
+function report(){
+ const a=calculate("a"),b=calculate("b"),pct=100*Math.abs(a.total-b.total)/Math.max(a.total,b.total);
+ return ["MAMBA METRICS — DYNASTY TRADE","Data snapshot: "+data.snapshotDate,"","Team A receives:",...state.a.map(x=>"• "+assetText(x)+" — "+value(assetValue(x))),"Adjusted total: "+value(a.total),"","Team B receives:",...state.b.map(x=>"• "+assetText(x)+" — "+value(assetValue(x))),"Adjusted total: "+value(b.total),"","Trade difference: "+pct.toFixed(1)+"%",$("verdict-title").textContent,"Assessment: "+$("verdict-detail").textContent,"","Advisory only. Confirm pick ownership."].join("\n");
+}
+async function copyResult(){try{await navigator.clipboard.writeText(report());notify("Trade copied to clipboard");}catch{notify("Copy unavailable in this browser");}}
+async function shareResult(){if(navigator.share){try{await navigator.share({title:"Mamba Metrics trade",text:report()});}catch(e){if(e.name!=="AbortError")notify("Sharing unavailable");}}else await copyResult();}
+function openAssetDialog(side,type){
+ if(state[side].length>=MAX_ASSETS){notify("Maximum eight assets per side");return;}
+ state.side=side;state.assetType=type;$("dialog-title").textContent=type==="player"?"Add player to Team "+side.toUpperCase():"Add draft pick to Team "+side.toUpperCase();
+ $("player-fields").hidden=type!=="player";$("pick-fields").hidden=type!=="pick";$("dialog-error").textContent="";
+ if(type==="player"){$("player-search").value="";renderPlayerOptions("");}
+ else{$("pick-year").value="2027";$("pick-round").value="1";$("pick-slot").value="0";$("pick-owner").value="";$("pick-class").value="1";estimatePick();}
+ $("asset-dialog").showModal();if(type==="player")$("player-search").focus();
+}
+function renderPlayerOptions(query){
+ const q=query.trim().toLocaleLowerCase(),box=$("player-options");box.replaceChildren();
+ const filtered=players.filter(p=>[p.name,p.team,p.owner].some(f=>f.toLocaleLowerCase().includes(q))).slice(0,35);
+ if(!filtered.length){box.textContent="No matching players";return;}
+ for(const p of filtered){const button=document.createElement("button");button.type="button";button.className="player-choice";button.innerHTML="<div><strong>"+escapeHTML(p.name)+"</strong><div class='rank-sub'>"+escapeHTML(p.positions)+" · "+escapeHTML(p.team)+" · #"+p.rank+"</div></div><span>"+value(p.value)+"</span>";
+  button.addEventListener("click",()=>{const next={type:"player",name:p.name};if([...state.a,...state.b].some(x=>x.type==="player"&&x.name===p.name)){$("dialog-error").textContent="That player is already in this trade.";return;}state[state.side].push(next);$("asset-dialog").close();render();});
+  box.append(button);
+ }
+}
+function estimatePick(){const p={type:"pick",year:+$("pick-year").value,round:+$("pick-round").value,slot:+$("pick-slot").value,multiplier:+$("pick-class").value};$("pick-estimate").textContent=Number.isFinite(getPickValue(p))?"Estimated pick value: "+value(getPickValue(p)):"Multiplier must be 0.8 to 1.2.";}
+function confirmPick(){
+ const p={type:"pick",year:+$("pick-year").value,round:+$("pick-round").value,slot:+$("pick-slot").value,owner:$("pick-owner").value.trim(),multiplier:+$("pick-class").value};
+ if(!p.owner){$("dialog-error").textContent="Original team is required for every pick.";return;}
+ if(!Number.isFinite(getPickValue(p))){$("dialog-error").textContent="Check year, round, slot, and multiplier.";return;}
+ if([...state.a,...state.b].some(x=>idKey(x)===idKey(p)||originalPickKey(x)===originalPickKey(p))){$("dialog-error").textContent="This selection or original team's pick is already included.";return;}
+ state[state.side].push(p);$("asset-dialog").close();render();
+}
+let rankingPageSize=40;
+function renderRankings(){
+ const q=state.rankSearch.trim().toLocaleLowerCase(),pos=state.rankPos;
+ const selected=players.filter(p=>(!pos||p.positions.split(" ").includes(pos))&&(!q||[p.name,p.team,p.positions,p.owner].some(x=>x.toLocaleLowerCase().includes(q))));
+ const totalPages=Math.max(1,Math.ceil(selected.length/rankingPageSize));state.rankPage=Math.min(Math.max(0,state.rankPage),totalPages-1);
+ const box=$("rank-list");box.replaceChildren();
+ const frag=document.createDocumentFragment();
+ for(const p of selected.slice(state.rankPage*rankingPageSize,(state.rankPage+1)*rankingPageSize)){
+  const item=document.createElement("div");item.className="rank-item";item.innerHTML='<span class="rank-num">#'+p.rank+'</span><div class="rank-info"><div class="rank-name">'+escapeHTML(p.name)+'</div><div class="rank-sub">'+escapeHTML(p.team)+' · '+escapeHTML(p.positions)+' · Age '+p.age+' · '+escapeHTML(p.owner)+'</div></div><div class="rank-value">'+value(p.value)+'<small>'+p.fppg.toFixed(2)+' FPPG</small></div>';frag.append(item);
+ }
+ box.append(frag);$("rank-page").textContent=(selected.length?(state.rankPage+1):0)+" / "+totalPages+" · "+selected.length+" players";$("rank-prev").disabled=state.rankPage===0;$("rank-next").disabled=state.rankPage>=totalPages-1;
+}
+function renderTeams(){
+ const map=new Map();for(const p of players){if(p.owner==="Waivers")continue;const rec=map.get(p.owner)||{name:p.owner,count:0,total:0};rec.count++;rec.total+=p.value;map.set(p.owner,rec);}
+ const arr=[...map.values()].sort((a,b)=>b.total-a.total);
+ $("team-list").innerHTML=arr.map((t,i)=>'<div class="team-item"><span class="rank-num">#'+(i+1)+'</span><div class="team-info"><div class="rank-name">'+escapeHTML(t.name)+'</div><div class="rank-sub">'+t.count+' ranked players · picks excluded</div></div><span class="rank-value">'+value(t.total)+'</span></div>').join("");
+}
+function renderPicks(){
+ const year=+$("picks-year").value,round=+$("picks-round").value,box=$("picks-list");box.replaceChildren();
+ const values=[0,...Array.from({length:12},(_,i)=>i+1)];
+ for(const slot of values){const score=getPickValue({year,round,slot,multiplier:1});
+ const div=document.createElement("div");div.className="rank-item";div.innerHTML='<div class="rank-info"><div class="rank-name">'+(slot?round+"."+String(slot).padStart(2,"0"):"Unknown selection")+'</div><div class="rank-sub">'+year+' · Round '+round+'</div></div><div class="rank-value">'+value(score)+'</div>';box.append(div);}
+}
+function setup(){
+ $("snapshot-date").textContent="Snapshot: "+data.snapshotDate;$("dataset-count").textContent=players.length+" ranked players";
+ const yearOptions=Array.from({length:5},(_,i)=>'<option value="'+(2027+i)+'">'+(2027+i)+'</option>').join("");
+ $("pick-year").innerHTML=yearOptions;$("picks-year").innerHTML=yearOptions;
+ $("pick-slot").insertAdjacentHTML("beforeend",Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">Pick '+(i+1)+'</option>').join(""));
+ document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.remove("active"));btn.classList.add("active");document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.id===btn.dataset.view));}));
+ document.querySelectorAll("[data-add]").forEach(btn=>btn.addEventListener("click",()=>openAssetDialog(btn.dataset.add,btn.dataset.type)));
+ $("reset-trade").addEventListener("click",()=>{state.a=[];state.b=[];state.spots={a:0,b:0};$("spots-a").value=0;$("spots-b").value=0;render();});
+ for(const side of ["a","b"])$("spots-"+side).addEventListener("input",e=>{const n=Number(e.target.value);state.spots[side]=Number.isFinite(n)?Math.max(0,Math.min(30,Math.floor(n))):0;render();});
+ $("player-search").addEventListener("input",e=>renderPlayerOptions(e.target.value));
+ ["pick-year","pick-round","pick-slot","pick-class"].forEach(id=>$(id).addEventListener("input",estimatePick));
+ $("confirm-pick").addEventListener("click",confirmPick);
+ $("copy-trade").addEventListener("click",copyResult);$("share-trade").addEventListener("click",shareResult);
+ $("rank-search").addEventListener("input",e=>{state.rankSearch=e.target.value;state.rankPage=0;renderRankings();});
+ $("rank-pos").addEventListener("change",e=>{state.rankPos=e.target.value;state.rankPage=0;renderRankings();});
+ $("rank-prev").addEventListener("click",()=>{state.rankPage--;renderRankings();});
+ $("rank-next").addEventListener("click",()=>{state.rankPage++;renderRankings();});
+ $("picks-year").addEventListener("change",renderPicks);$("picks-round").addEventListener("change",renderPicks);
+ const rules=[["Year range","2027–2031"],["Class multiplier","0.80–1.20"],["Pick annual retention","90%"],["Unknown pick slot","Average of 12 selections"],["Elite premium","3% at 6,000 · 5% at 7,000 · 8% at 8,000 · 10% at 9,000"],["Elite premium applies to","Top player only, not picks"],["Roster space cost","500 per net extra player beyond free spots"],["Trade difference","Gap ÷ larger adjusted total"],["Assessment tiers","≤5% excellent, ≤10% fair, ≤15% slight, ≤20% review, ≤30% significant, >30% heavily lopsided"]];
+ $("rules").innerHTML=rules.map(([k,v])=>'<div class="rule-row"><span>'+escapeHTML(k)+'</span><span>'+escapeHTML(v)+'</span></div>').join("");
+ render();renderRankings();renderTeams();renderPicks();
+ if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{}));
+ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install").hidden=false;});
+ $("install").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("install").hidden=true;});
+ window.addEventListener("appinstalled",()=>{$("install").hidden=true;notify("Mamba Metrics installed");});
+}
+setup();
+})();
