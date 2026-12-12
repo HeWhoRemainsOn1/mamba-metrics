@@ -48,7 +48,7 @@ test("quick add, duplicate rejection, swap, undo and reset work together",t=>{
  assert.equal(x.$("total-a").textContent,"0");
  assert.equal(x.$("total-b").textContent,"0");
 });
-test("draft pick preset, owner and known position validate and persist across page reload",t=>{
+test("draft pick preset and owner entry validate and save to local storage",t=>{
  const x=app();t.after(x.close);
  x.click('[data-add="a"][data-type="pick"]');
  x.click('[data-preset-year="2028"][data-preset-round="2"]');
@@ -73,4 +73,31 @@ test("live league area only contains standings and recent transactions",t=>{
  x.click('[data-view="league"]');
  assert.ok(x.$("league-standings")&&x.$("league-transactions"));
  assert.ok(!x.$("league-matchups")&&!x.$("league-traded-picks"));
+});
+
+test("Sleeper transactions display even when roster metadata is unavailable",async t=>{
+ const x=app();t.after(x.close);
+ const responses={
+  "/league/1343420484825411584":{sport:"nba",name:"Mamba Mentality",settings:{leg:8}},
+  "/league/1343420484825411584/users":[],
+  "/league/1343420484825411584/rosters":[],
+  "/league/1343420484825411584/transactions/8":[{transaction_id:"tx-1",status:"complete",type:"free_agent",adds:{"100":1},drops:{},roster_ids:[1],created:Date.now()}],
+  "/league/1343420484825411584/transactions/7":[],
+  "/league/1343420484825411584/transactions/6":[],
+  "/league/1343420484825411584/transactions/5":[],
+  "/players/nba":{"100":{full_name:"Test Player"}}
+ };
+ x.w.fetch=async url=>{
+  const pathname=new URL(String(url)).pathname.replace("/v1","");
+  if(!Object.hasOwn(responses,pathname))throw Error("Unexpected Sleeper request "+pathname);
+  return {ok:true,status:200,json:async()=>responses[pathname]};
+ };
+ x.w.eval(read("league.js"));
+ x.click('[data-view="league"]');
+ await new Promise(resolve=>setTimeout(resolve,110));
+ const status=x.$("league-status").textContent;
+ assert.match(status,/Connected to Sleeper/i);
+ assert.match(x.$("league-transactions").textContent,/free-agent transaction/i);
+ assert.match(x.$("league-transactions").textContent,/Test Player/);
+ assert.match(x.$("league-transaction-count").textContent,/1 recent transaction/);
 });
