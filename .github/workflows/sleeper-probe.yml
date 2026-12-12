@@ -62,4 +62,10 @@ jobs:
           call("matchups","/league/"+lid+"/matchups/"+str(leg))
           call("transactions","/league/"+lid+"/transactions/"+str(leg))
           call("traded_picks","/league/"+lid+"/traded_picks")
+          try:
+              req=urllib.request.Request(base+"/players/nba",headers={"User-Agent":"MambaMetricsLeagueCheck/1.0","Accept":"application/json"})
+              with urllib.request.urlopen(req,timeout=15) as res:
+                  print("PLAYER_DIRECTORY","status:",res.status,"content_length:",res.headers.get("Content-Length"),"type:",res.headers.get("Content-Type"),"CORS:",res.headers.get("Access-Control-Allow-Origin"))
+          except Exception as exc:
+              print("PLAYER_DIRECTORY_FAILED:",type(exc).__name__,str(exc)[:120])
           PY
