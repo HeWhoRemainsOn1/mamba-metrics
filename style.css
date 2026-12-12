@@ -14,3 +14,20 @@
 .quick-option small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
 .quick-option b{font-size:13px;color:var(--gold);white-space:nowrap}
 @media(max-width:680px){.section-head{align-items:flex-start;flex-direction:column}.trade-tools{width:100%}.trade-tools button{flex:1;min-width:90px}.quick-results{max-height:250px}}
+
+/* V2.2 — quick draft picks */
+.pick-head{margin-top:16px}.pick-kicker{font-size:11px;color:var(--gold);font-weight:800;letter-spacing:1.2px}.pick-head p{font-size:12px;margin:4px 0 14px}
+.pick-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.pick-presets button{background:#302641;border:1px solid #625377;border-radius:9px;color:var(--text);font-size:12px;font-weight:800;min-height:41px;padding:8px 4px}
+.pick-presets button.active{background:var(--gold);border-color:var(--gold);color:#221528}
+.pick-fields-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pick-slot-kind{border:1px solid var(--border);border-radius:10px;padding:12px;margin:16px 0 3px;display:grid;gap:10px}
+.pick-slot-kind legend{color:var(--muted);font-size:12px;font-weight:800;padding:0 5px}
+.pick-slot-kind label{display:flex;align-items:center;gap:10px;font-size:12px}
+.pick-slot-kind input{width:auto;min-height:auto;accent-color:var(--gold)}
+.class-control{display:flex;align-items:center;gap:10px}.class-control input{padding:0;min-height:35px;accent-color:var(--gold);border:0}.class-control output{color:var(--gold);font-weight:800;min-width:48px}
+.pick-preview{background:#332642;border:1px solid #634d7f;border-radius:12px;padding:14px;margin:15px 0}
+.pick-preview small{display:block;font-size:10px;letter-spacing:1px;color:var(--muted);margin-bottom:5px}.pick-preview strong{display:block;font-size:15px}
+.pick-preview p{color:var(--gold);font-weight:800}
+#pick-fields #confirm-pick{min-height:48px}
+@media(max-width:400px){.pick-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
