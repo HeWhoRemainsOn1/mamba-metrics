@@ -31,3 +31,34 @@
 .pick-preview p{color:var(--gold);font-weight:800}
 #pick-fields #confirm-pick{min-height:48px}
 @media(max-width:400px){.pick-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* V2.3: easy-to-read trade assessment; valuation rules unchanged */
+.verdict{text-align:left}
+.result-heading{text-align:center;padding:14px 0 8px}
+.result-heading h2{font-size:clamp(20px,4vw,28px);margin:0;color:var(--gold)}
+.result-heading p{font-size:13px}
+.trade-scorecards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.result-score{border:1px solid var(--border);background:#241c30;border-radius:13px;padding:15px;display:flex;flex-direction:column;gap:7px}
+.result-side{font-size:11px;letter-spacing:.6px;font-weight:800;color:var(--muted)}
+.result-side i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--purple);vertical-align:middle;margin-right:5px}
+.side-b-score .result-side i{background:var(--gold)}
+.result-score strong{font-size:clamp(22px,4vw,35px);font-variant-numeric:tabular-nums}
+.side-a-score strong{color:var(--purple)}.side-b-score strong{color:var(--gold)}
+.result-score>span:last-child{font-size:11px;color:var(--muted)}
+.verdict .meter{max-width:none;margin:17px 0 7px}
+.meter-legend{display:flex;justify-content:space-between;font-size:11px;font-weight:750}
+.meter-legend span:first-child{color:var(--purple)}.meter-legend span:last-child{color:var(--gold)}
+.result-numbers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0}
+.result-numbers>div{background:#1b1425;border:1px solid var(--border);padding:15px;border-radius:12px;display:flex;flex-direction:column;gap:4px}
+.result-numbers small{font-size:10px;letter-spacing:.6px;color:var(--muted)}
+.result-numbers strong{font-size:clamp(20px,4vw,30px);color:var(--text);font-variant-numeric:tabular-nums}
+.result-numbers span{font-size:10px;color:var(--muted)}
+.result-explain{background:#21192c;border:1px solid var(--border);padding:14px;border-radius:12px}
+.result-explain summary{cursor:pointer;font-weight:800;font-size:13px}
+.explain-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:14px}
+.explain-grid h4{margin:0 0 8px;font-size:12px;color:var(--gold)}
+.explain-line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:11px}
+.explain-line strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.result-explain p,.advisory-note{font-size:11px;line-height:1.5}
+.advisory-note{text-align:center;margin:15px auto 0}
+@media(max-width:480px){.trade-scorecards{gap:6px}.result-score{padding:11px}.result-side{font-size:9px}.result-numbers>div{padding:11px}.result-numbers small{font-size:9px}.explain-grid{grid-template-columns:1fr}}
