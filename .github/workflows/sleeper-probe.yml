@@ -41,7 +41,18 @@ jobs:
           league=call("league","/league/"+lid)
           call("state","/state/nba")
           if not isinstance(league,dict) or league.get("sport")!="nba":
-              print("STOP: Cannot verify this league as a valid NBA league.")
+              print("League identifier did not resolve. Checking single-extra-digit possibilities.")
+              candidates=list(dict.fromkeys(lid[:i]+lid[i+1:] for i in range(len(lid))))
+              found=[]
+              for candidate in candidates:
+                  try:
+                      req=urllib.request.Request(base+"/league/"+candidate,headers={"User-Agent":"MambaMetricsLeagueCheck/1.0","Accept":"application/json"})
+                      with urllib.request.urlopen(req,timeout=4) as response:
+                          result=json.loads(response.read(100000))
+                      if isinstance(result,dict) and result.get("sport")=="nba":
+                          found.append((candidate,result.get("name"),result.get("season"),result.get("total_rosters")))
+                  except Exception: pass
+              print("SINGLE_DIGIT_POSSIBLE_NBA_MATCHES:",found)
               raise SystemExit(0)
           call("users","/league/"+lid+"/users")
           call("rosters","/league/"+lid+"/rosters")
