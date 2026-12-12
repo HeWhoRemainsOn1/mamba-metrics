@@ -66,3 +66,11 @@ Before official league release, verify trade results against the spreadsheet, te
 ### Lock-In matchup scores
 
 Mamba Mentality uses Sleeper NBA Lock-In mode (`game_mode: 1`). We checked the current week matchup response: `points` equals the sum of `starters_points`, but these API values do not reliably represent the official game selections and lock-in totals. V2.4.2 deliberately hides numerical scores for this league rather than suggesting that public API totals are authoritative. Matchup pairs remain visible, with a link to view official scores in Sleeper. This is an accuracy safeguard, not a broken refresh. Do not re-enable public endpoint scores unless they have been verified against Sleeper's displayed Lock-In totals.
+
+
+### V2.4.4 connection resilience
+
+- Retry transient Sleeper connectivity and rate-limit errors.
+- Load recent transactions even if owner/team metadata cannot be retrieved.
+- Show partial failures and counts instead of hiding the entire feed.
+- Cache the last successful league activity locally for 24 hours to avoid a blank screen during temporary connection trouble.
