@@ -6,6 +6,12 @@ Mobile-first, installable dynasty basketball trade calculator for the **Mamba Me
 
 **Version 2.0 preview**, based on the fixed **V1.0 commissioner valuation snapshot (December 12, 2026)**. The web app is not yet a publicly verified production release.
 
+## What's new in V2.1
+
+- Type a player's name directly into either team's **Quick Add Player** box, then tap a result or press Enter.
+- **Swap sides** with one button, **Undo** the last edit, and keep a local unfinished trade draft on the same device (no external account or data upload).
+- All existing valuation settings remain unchanged.
+
 ## Included
 
 - All **303** actual commissioner-ranked players from `Mamba_Mentality_League_V1_0.xlsx`.
