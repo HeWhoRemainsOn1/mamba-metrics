@@ -59,7 +59,16 @@ jobs:
           leg=(league.get("settings") or {}).get("leg") or 1
           try:leg=max(1,int(leg))
           except:leg=1
-          call("matchups","/league/"+lid+"/matchups/"+str(leg))
+          matchups=call("matchups","/league/"+lid+"/matchups/"+str(leg))
+          settings=league.get("settings") or {}
+          print("LEAGUE_MODE:", {key:settings.get(key) for key in ["game_mode","type","scoring_type","leg","playoff_week_start"]})
+          if isinstance(matchups,list):
+              for row in matchups[:3]:
+                  sp=row.get("starters_points") or []
+                  vals=[x for x in sp if isinstance(x,(int,float))]
+                  sample=[(str(k),v) for k,v in list((row.get("players_points") or {}).items())[:2]]
+                  print("MATCHUP_SCORE_FIELDS:", "roster:",row.get("roster_id"),"points:",row.get("points"),"custom_points:",row.get("custom_points"),"starter_sum:",round(sum(vals),2),"starter_count:",len(sp),"sample_players:",sample)
+
           call("transactions","/league/"+lid+"/transactions/"+str(leg))
           call("traded_picks","/league/"+lid+"/traded_picks")
           try:
