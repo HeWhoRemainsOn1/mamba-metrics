@@ -10,9 +10,41 @@ const $all=(selector)=>Array.from(document.querySelectorAll(selector));
 const value=n=>Number(n).toLocaleString("en-US");
 const escapeHTML=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const state={a:[],b:[],spots:{a:0,b:0},rankSearch:"",rankPos:"",rankPage:0,side:"a",assetType:"player"};
+const HISTORY_LIMIT=30;
+const history=[];
+let quickActive={a:-1,b:-1};
 const MAX_ASSETS=8;
 let installPrompt=null,toastTimeout=null;
 function notify(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.remove("show"),3000);}
+function snapshot(){return {a:state.a.map(x=>({...x})),b:state.b.map(x=>({...x})),spots:{...state.spots}};}
+function persist(){try{localStorage.setItem("mamba-metrics-trade-"+data.snapshotDate,JSON.stringify(snapshot()));}catch{}}
+function remember(){history.push(snapshot());if(history.length>HISTORY_LIMIT)history.shift();$("undo-trade").disabled=false;}
+function commit(){persist();render();}
+function restore(trade){state.a=trade.a;state.b=trade.b;state.spots=trade.spots;$("spots-a").value=state.spots.a;$("spots-b").value=state.spots.b;commit();}
+function undo(){if(!history.length)return;restore(history.pop());$("undo-trade").disabled=history.length===0;notify("Last edit undone");}
+function loadSaved(){try{
+ const raw=JSON.parse(localStorage.getItem("mamba-metrics-trade-"+data.snapshotDate)||"null");
+ if(!raw||!Array.isArray(raw.a)||!Array.isArray(raw.b)||raw.a.length>8||raw.b.length>8||!raw.spots)return;
+ const all=[...raw.a,...raw.b];if(!all.every(x=>x&&((x.type==="player"&&playerByName.has(x.name))||(x.type==="pick"&&x.owner&&Number.isFinite(getPickValue(x))))))return;
+ const ids=all.map(idKey),owners=all.filter(x=>x.type==="pick").map(originalPickKey);
+ if(new Set(ids).size!==ids.length||new Set(owners).size!==owners.length)return;
+ state.a=raw.a;state.b=raw.b;
+ state.spots={a:Math.max(0,Math.min(30,Number(raw.spots.a)||0)),b:Math.max(0,Math.min(30,Number(raw.spots.b)||0))};
+ $("spots-a").value=state.spots.a;$("spots-b").value=state.spots.b;
+ }catch{}}
+function clearQuick(side){$("quick-results-"+side).replaceChildren();$("quick-results-"+side).hidden=true;$("quick-"+side).setAttribute("aria-expanded","false");quickActive[side]=-1;}
+function quickMatches(side){const q=$("quick-"+side).value.trim().toLocaleLowerCase();if(!q)return [];return players.filter(p=>p.name.toLocaleLowerCase().includes(q)).slice(0,7);}
+function addPlayer(side,name){if(state[side].length>=MAX_ASSETS){notify("Maximum eight assets per team");return false;}
+ if([...state.a,...state.b].some(x=>x.type==="player"&&x.name===name)){notify("That player is already in this trade");return false;}
+ if(!playerByName.has(name))return false;remember();state[side].push({type:"player",name});commit();return true;}
+function renderQuick(side){
+ const box=$("quick-results-"+side),matches=quickMatches(side);box.replaceChildren();quickActive[side]=-1;
+ if(!matches.length){clearQuick(side);return;}
+ for(const p of matches){const option=document.createElement("button");option.className="quick-option";option.type="button";option.setAttribute("role","option");option.innerHTML='<div><strong>'+escapeHTML(p.name)+'</strong><small>'+escapeHTML(p.team)+' · '+escapeHTML(p.positions)+'</small></div><b>'+value(p.value)+'</b>';
+ option.addEventListener("click",()=>{if(addPlayer(side,p.name)){$("quick-"+side).value="";clearQuick(side);$("quick-"+side).focus();}});
+ box.append(option);}
+ box.hidden=false;$("quick-"+side).setAttribute("aria-expanded","true");
+}
 function getPickValue(p){
  const year=Number(p.year),round=Number(p.round),slot=Number(p.slot),factor=Number(p.multiplier);
  if(!Number.isInteger(year)||year<2027||year>2031||![1,2,3].includes(round)||!Number.isInteger(slot)||slot<0||slot>12||!Number.isFinite(factor)||factor<.8||factor>1.2)return NaN;
@@ -56,7 +88,7 @@ function renderAssets(side){
   left.append(name,detail);
   const right=document.createElement("div");right.className="asset-right";
   const score=document.createElement("strong");score.textContent=value(assetValue(asset));
-  const remove=document.createElement("button");remove.className="icon-button";remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Remove "+assetText(asset));remove.addEventListener("click",()=>{state[side].splice(i,1);render();});
+  const remove=document.createElement("button");remove.className="icon-button";remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Remove "+assetText(asset));remove.addEventListener("click",()=>{remember();state[side].splice(i,1);commit();});
   right.append(score,remove);row.append(left,right);el.append(row);
  }
  $all('[data-add="'+side+'"]').forEach(el=>el.disabled=state[side].length>=MAX_ASSETS);
@@ -98,7 +130,7 @@ function renderPlayerOptions(query){
  const filtered=players.filter(p=>[p.name,p.team,p.owner].some(f=>f.toLocaleLowerCase().includes(q))).slice(0,35);
  if(!filtered.length){box.textContent="No matching players";return;}
  for(const p of filtered){const button=document.createElement("button");button.type="button";button.className="player-choice";button.innerHTML="<div><strong>"+escapeHTML(p.name)+"</strong><div class='rank-sub'>"+escapeHTML(p.positions)+" · "+escapeHTML(p.team)+" · #"+p.rank+"</div></div><span>"+value(p.value)+"</span>";
-  button.addEventListener("click",()=>{const next={type:"player",name:p.name};if([...state.a,...state.b].some(x=>x.type==="player"&&x.name===p.name)){$("dialog-error").textContent="That player is already in this trade.";return;}state[state.side].push(next);$("asset-dialog").close();render();});
+  button.addEventListener("click",()=>{const next={type:"player",name:p.name};if([...state.a,...state.b].some(x=>x.type==="player"&&x.name===p.name)){$("dialog-error").textContent="That player is already in this trade.";return;}if(addPlayer(state.side,p.name))$("asset-dialog").close();});
   box.append(button);
  }
 }
@@ -108,7 +140,7 @@ function confirmPick(){
  if(!p.owner){$("dialog-error").textContent="Original team is required for every pick.";return;}
  if(!Number.isFinite(getPickValue(p))){$("dialog-error").textContent="Check year, round, slot, and multiplier.";return;}
  if([...state.a,...state.b].some(x=>idKey(x)===idKey(p)||originalPickKey(x)===originalPickKey(p))){$("dialog-error").textContent="This selection or original team's pick is already included.";return;}
- state[state.side].push(p);$("asset-dialog").close();render();
+ remember();state[state.side].push(p);$("asset-dialog").close();commit();
 }
 let rankingPageSize=40;
 function renderRankings(){
@@ -140,8 +172,19 @@ function setup(){
  $("pick-slot").insertAdjacentHTML("beforeend",Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">Pick '+(i+1)+'</option>').join(""));
  document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.remove("active"));btn.classList.add("active");document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.id===btn.dataset.view));}));
  document.querySelectorAll("[data-add]").forEach(btn=>btn.addEventListener("click",()=>openAssetDialog(btn.dataset.add,btn.dataset.type)));
- $("reset-trade").addEventListener("click",()=>{state.a=[];state.b=[];state.spots={a:0,b:0};$("spots-a").value=0;$("spots-b").value=0;render();});
- for(const side of ["a","b"])$("spots-"+side).addEventListener("input",e=>{const n=Number(e.target.value);state.spots[side]=Number.isFinite(n)?Math.max(0,Math.min(30,Math.floor(n))):0;render();});
+ $("reset-trade").addEventListener("click",()=>{if(!state.a.length&&!state.b.length)return;remember();state.a=[];state.b=[];state.spots={a:0,b:0};$("spots-a").value=0;$("spots-b").value=0;commit();});
+ $("swap-trade").addEventListener("click",()=>{remember();[state.a,state.b]=[state.b,state.a];[state.spots.a,state.spots.b]=[state.spots.b,state.spots.a];$("spots-a").value=state.spots.a;$("spots-b").value=state.spots.b;commit();notify("Trade sides swapped");});
+ $("undo-trade").addEventListener("click",undo);
+ for(const side of ["a","b"]){const field=$("quick-"+side);
+  field.addEventListener("input",()=>renderQuick(side));
+  field.addEventListener("keydown",e=>{const box=$("quick-results-"+side),choices=[...box.querySelectorAll(".quick-option")];if(!choices.length)return;
+   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();quickActive[side]=(quickActive[side]+(e.key==="ArrowDown"?1:-1)+choices.length)%choices.length;choices.forEach((x,i)=>x.classList.toggle("focused",i===quickActive[side]));}
+   else if(e.key==="Enter"){e.preventDefault();choices[quickActive[side]>=0?quickActive[side]:0].click();}
+   else if(e.key==="Escape"){clearQuick(side);}
+  });
+  field.addEventListener("blur",()=>{setTimeout(()=>{if(!box.contains(document.activeElement))clearQuick(side);},120);});
+ }
+ for(const side of ["a","b"]){$("spots-"+side).addEventListener("focus",()=>{remember();});$("spots-"+side).addEventListener("input",e=>{const n=Number(e.target.value);state.spots[side]=Number.isFinite(n)?Math.max(0,Math.min(30,Math.floor(n))):0;commit();});}
  $("player-search").addEventListener("input",e=>renderPlayerOptions(e.target.value));
  ["pick-year","pick-round","pick-slot","pick-class"].forEach(id=>$(id).addEventListener("input",estimatePick));
  $("confirm-pick").addEventListener("click",confirmPick);
@@ -153,7 +196,7 @@ function setup(){
  $("picks-year").addEventListener("change",renderPicks);$("picks-round").addEventListener("change",renderPicks);
  const rules=[["Year range","2027–2031"],["Class multiplier","0.80–1.20"],["Pick annual retention","90%"],["Unknown pick slot","Average of 12 selections"],["Elite premium","3% at 6,000 · 5% at 7,000 · 8% at 8,000 · 10% at 9,000"],["Elite premium applies to","Top player only, not picks"],["Roster space cost","500 per net extra player beyond free spots"],["Trade difference","Gap ÷ larger adjusted total"],["Assessment tiers","≤5% excellent, ≤10% fair, ≤15% slight, ≤20% review, ≤30% significant, >30% heavily lopsided"]];
  $("rules").innerHTML=rules.map(([k,v])=>'<div class="rule-row"><span>'+escapeHTML(k)+'</span><span>'+escapeHTML(v)+'</span></div>').join("");
- render();renderRankings();renderTeams();renderPicks();
+ loadSaved();render();renderRankings();renderTeams();renderPicks();
  if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{}));
  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install").hidden=false;});
  $("install").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("install").hidden=true;});
