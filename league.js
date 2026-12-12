@@ -6,7 +6,7 @@ const API="https://api.sleeper.app/v1";
 const REFRESH_MS=5*60*1000;
 const $=id=>document.getElementById(id);
 const escape=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const state={league:null,users:[],rosters:[],matchups:[],transactions:[],picks:[],leg:1,updated:null,loading:false,timer:null,names:null,active:false};
+const state={league:null,users:[],rosters:[],transactions:[],leg:1,updated:null,loading:false,timer:null,names:null,active:false};
 let playerNamesAttempted=false;
 const PLAYER_NAME_CACHE="mamba-metrics-sleeper-nba-names";
 const norm=x=>String(x??"");
@@ -68,26 +68,6 @@ function renderStandings(){
   root.append(el);
  }
 }
-function renderMatchups(){
- const root=$("league-matchups");root.replaceChildren();
- const groups=new Map();
- for(const x of state.matchups){const id=x.matchup_id;if(id===null||id===undefined)continue;if(!groups.has(id))groups.set(id,[]);groups.get(id).push(x);}
- const ordered=[...groups.entries()].sort((a,b)=>Number(a[0])-Number(b[0]));
- if(!ordered.length){root.textContent="Matchup data is not available for this week.";return;}
- for(const [id,teams] of ordered){
-  const el=document.createElement("div");el.className="matchup-pair";
-  const title=document.createElement("small");title.textContent="MATCHUP "+id;el.append(title);
-  for(const t of teams){
-   const line=document.createElement("div");line.className="matchup-team";
-   const name=document.createElement("span");name.textContent=teamLabel(t.roster_id);
-   const pts=document.createElement("strong");
-   if(Number(state.league?.settings?.game_mode)===1){pts.textContent="View in Sleeper";pts.className="sleeper-only-score";}
-   else {const n=t.custom_points??t.points;pts.textContent=n!==null&&n!==undefined&&Number.isFinite(Number(n))?Number(n).toFixed(1):"—";}
-   line.append(name,pts);el.append(line);
-  }
-  root.append(el);
- }
-}
 function renderTransactions(){
  const root=$("league-transactions");root.replaceChildren();
  const items=state.transactions.filter(x=>x&&x.status==="complete").sort((a,b)=>Number(b.status_updated||b.created||0)-Number(a.status_updated||a.created||0)).slice(0,20);
@@ -101,19 +81,13 @@ function renderTransactions(){
   el.append(desc);root.append(el);
  }
 }
-function renderPicks(){
- const root=$("league-traded-picks");root.replaceChildren();
- const items=state.picks.slice().sort((a,b)=>Number(a.season)-Number(b.season)||Number(a.round)-Number(b.round));
- if(!items.length){root.textContent="No traded picks are reported.";return;}
- for(const p of items){const el=document.createElement("div");el.className="league-line league-pick";const info=document.createElement("span");info.textContent=p.season+" · Round "+p.round;const owners=document.createElement("span");owners.textContent=teamLabel(p.roster_id)+" → "+teamLabel(p.owner_id);el.append(info,owners);root.append(el);}
-}
 function render(){
  $("league-name").textContent=state.league?.name||"Mamba Mentality";
  $("league-week").textContent="Week "+state.leg;
  $("league-roster-count").textContent=state.rosters.length+" teams";
  $("league-transaction-count").textContent=state.transactions.filter(t=>t.status==="complete").length+" recent transactions";
  $("league-last-sync").textContent=state.updated?"Last refreshed: "+state.updated.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}):"";
- renderStandings();renderMatchups();renderTransactions();renderPicks();
+ renderStandings();renderTransactions();
 }
 async function refresh(force=false){
  if(state.loading||(!force&&state.updated&&Date.now()-state.updated.getTime()<REFRESH_MS))return;
@@ -122,13 +96,13 @@ async function refresh(force=false){
   const league=await get("/league/"+LEAGUE_ID);
   if(!league||league.sport!=="nba")throw new Error("This ID did not return an NBA league.");
   const leg=Math.max(1,Number(league.settings?.leg)||1);
-  const routes=["/league/"+LEAGUE_ID+"/users","/league/"+LEAGUE_ID+"/rosters","/league/"+LEAGUE_ID+"/matchups/"+leg,"/league/"+LEAGUE_ID+"/traded_picks",...Array.from({length:4},(_,i)=>"/league/"+LEAGUE_ID+"/transactions/"+Math.max(1,leg-i))];
+  const routes=["/league/"+LEAGUE_ID+"/users","/league/"+LEAGUE_ID+"/rosters",...Array.from({length:4},(_,i)=>"/league/"+LEAGUE_ID+"/transactions/"+Math.max(1,leg-i))];
   const results=await Promise.allSettled(routes.map(get));
   const result=(i,fallback)=>results[i].status==="fulfilled"&&Array.isArray(results[i].value)?results[i].value:fallback;
   const users=result(0,[]),rosters=result(1,[]);
   if(!users.length||!rosters.length)throw new Error("League users or rosters were unavailable.");
-  state.league=league;state.leg=leg;state.users=users;state.rosters=rosters;state.matchups=result(2,[]);state.picks=result(3,[]);
-  const tx=new Map();for(let i=4;i<results.length;i++)for(const item of result(i,[])){if(item.transaction_id)tx.set(item.transaction_id,item);}
+  state.league=league;state.leg=leg;state.users=users;state.rosters=rosters;
+  const tx=new Map();for(let i=2;i<results.length;i++)for(const item of result(i,[])){if(item.transaction_id)tx.set(item.transaction_id,item);}
   state.transactions=[...tx.values()];state.updated=new Date();render();void loadPlayerNames();
   const failed=results.filter(x=>x.status!=="fulfilled").length;
   setStatus(failed?"Connected to Sleeper · Some league information was unavailable":"Connected to Sleeper · Read-only league activity");
