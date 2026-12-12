@@ -111,3 +111,16 @@ test("PWA offline shell includes the League Activity code",()=>{
  assert.ok(sw.includes("'./league.js'"));
  assert.ok(sw.includes("'./data.js'"));
 });
+
+test("dated injury alert is separate from immutable valuation baseline",()=>{
+ const alert=data.playerAlerts?.["Keldon Johnson"];
+ assert.ok(alert,"Keldon alert missing");
+ assert.equal(alert.status,"OUT");
+ assert.equal(alert.reported,"2026-12-10");
+ const keldon=data.players.find(p=>p.name==="Keldon Johnson");
+ assert.ok(keldon);
+ assert.equal(keldon.value,1763);
+ assert.equal(calc.assetValue({type:"player",name:"Keldon Johnson"}),1763);
+ assert.ok(read("app.js").includes("alertLabel(asset.name)"));
+ assert.ok(read("index.html").includes("injury alerts are dated and not live"));
+});
