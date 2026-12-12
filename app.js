@@ -99,16 +99,27 @@ function render(){
  for(const [side,c] of [["a",a],["b",b]]){
   $("total-"+side).textContent=value(c.total);
   $("breakdown-"+side).textContent="Raw "+value(c.raw)+" · Elite +"+value(c.premium)+" · Roster −"+value(c.rosterCost);
+  $("result-"+side).textContent=value(c.total);
+  $("result-"+side+"-sub").textContent=state[side].length+" assets · Adjusted total";
+  const detail=$("explain-"+side);detail.replaceChildren();
+  for(const [label,points] of [["Raw asset value",c.raw],["Elite player bonus",c.premium],["Roster adjustment",-c.rosterCost],["Adjusted total",c.total]]){
+   const row=document.createElement("div");row.className="explain-line";
+   const title=document.createElement("span");title.textContent=label;
+   const amount=document.createElement("strong");amount.textContent=(points<0?"−":label==="Elite player bonus"?"+":"")+value(Math.abs(points));
+   row.append(title,amount);detail.append(row);
+  }
  }
  const sum=a.total+b.total;$("bar-a").style.width=(sum?100*a.total/sum:50)+"%";
  $("bar-b").style.width=(sum?100*b.total/sum:50)+"%";
  $("validation").textContent=error;
- const pct=Math.max(a.total,b.total)>0?100*Math.abs(a.total-b.total)/Math.max(a.total,b.total):0;
+ const gap=Math.abs(a.total-b.total);
+ const pct=Math.max(a.total,b.total)>0?100*gap/Math.max(a.total,b.total):0;
  $("difference").textContent=error?"—":pct.toFixed(1)+"%";
+ $("gap-points").textContent=error?"—":value(gap);
  const labels=[[5,"Excellent balance"],[10,"Fair trade"],[15,"Slight advantage"],[20,"Review recommended"],[30,"Significant advantage"],[Infinity,"Heavily lopsided"]];
- $("verdict-title").textContent=error?"Select valid assets":labels.find(([limit])=>pct<=limit)[1];
- const favored=a.total===b.total?"Neither team favored":a.total>b.total?"Team A favored":"Team B favored";
- $("verdict-detail").textContent=error?"Fix the validation warning to evaluate this trade.":favored+" · "+value(Math.abs(a.total-b.total))+" adjusted points apart";
+ $("verdict-title").textContent=error?"Add valid assets to both sides":labels.find(([limit])=>pct<=limit)[1];
+ const favored=a.total===b.total?"Neither side receives more value":a.total>b.total?"Team A receives more value":"Team B receives more value";
+ $("verdict-detail").textContent=error?"Fix the validation message to get an assessment.":favored+" · "+value(gap)+" adjusted-point gap";
  $("copy-trade").disabled=!!error;$("share-trade").disabled=!!error;
 }
 function report(){
