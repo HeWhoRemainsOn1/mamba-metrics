@@ -6,6 +6,14 @@ Mobile-first, installable dynasty basketball trade calculator for the **Mamba Me
 
 **Version 2.0 preview**, based on the fixed **V1.0 commissioner valuation snapshot (December 12, 2026)**. The web app is not yet a publicly verified production release.
 
+## What's new in V2.2
+
+- Quick draft-pick presets (2027–29 firsts, 2027–28 seconds, and 2027 third) directly inside **+ Pick**.
+- League original-owner dropdown with optional **Other / renamed team** entry.
+- Switch between unknown-round picks and specific 1.01–3.12 selections.
+- Live value preview, class-strength slider, last-used year and original team remembered locally.
+- More readable draft-pick labels, with unchanged pick values and duplicate checks.
+
 ## What's new in V2.1
 
 - Type a player's name directly into either team's **Quick Add Player** box, then tap a result or press Enter.
