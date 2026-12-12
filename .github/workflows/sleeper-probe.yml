@@ -88,6 +88,24 @@ jobs:
           call("traded_picks","/league/"+lid+"/traded_picks")
           try:
               req=urllib.request.Request(base+"/players/nba",headers={"User-Agent":"MambaMetricsLeagueCheck/1.0","Accept":"application/json"})
+              with urllib.request.urlopen(req,timeout=20) as res:
+                  directory=json.load(res)
+              if isinstance(directory,dict):
+                  for roster in rosters or []:
+                      rid=roster.get("roster_id")
+                      names=[]
+                      for player_id in roster.get("players") or []:
+                          p=directory.get(str(player_id)) or {}
+                          name=p.get("full_name") or p.get("name") or "Unknown"
+                          pos=p.get("fantasy_positions") or p.get("position") or []
+                          names.append((name,str(player_id),pos))
+                      if rid==1:
+                          print("CROWN_ROSTER_PLAYER_NAMES",json.dumps(names,ensure_ascii=False))
+                      if any("Devin Booker"==n[0] for n in names):
+                          print("BOOKER_CURRENT_ROSTER",rid,json.dumps([n for n in names if n[0]=="Devin Booker"],ensure_ascii=False))
+          except Exception as ex:print("PLAYER_RESOLUTION_FAILED",type(ex).__name__,str(ex)[:140])
+          try:
+              req=urllib.request.Request(base+"/players/nba",headers={"User-Agent":"MambaMetricsLeagueCheck/1.0","Accept":"application/json"})
               with urllib.request.urlopen(req,timeout=15) as res:
                   print("PLAYER_DIRECTORY","status:",res.status,"content_length:",res.headers.get("Content-Length"),"type:",res.headers.get("Content-Type"),"CORS:",res.headers.get("Access-Control-Allow-Origin"))
           except Exception as exc:
