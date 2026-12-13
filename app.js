@@ -216,7 +216,7 @@ function setup(){
   if(![...a,...b].every(n=>playerByName.has(n))){notify("Trade preset unavailable in this player snapshot");return;}
   remember();state.a=a.map(name=>({type:"player",name}));state.b=b.map(name=>({type:"player",name}));
   state.spots={a:0,b:0};$("spots-a").value=0;$("spots-b").value=0;
-  commit();notify("Daniels trade loaded for review · Sleeper completion not verified");
+  commit();notify("Completed Daniels trade loaded · verified Dec 13, 2026");
  });
  $("reset-trade").addEventListener("click",()=>{if(!state.a.length&&!state.b.length)return;remember();state.a=[];state.b=[];state.spots={a:0,b:0};$("spots-a").value=0;$("spots-b").value=0;commit();});
  $("swap-trade").addEventListener("click",()=>{remember();[state.a,state.b]=[state.b,state.a];[state.spots.a,state.spots.b]=[state.spots.b,state.spots.a];$("spots-a").value=state.spots.a;$("spots-b").value=state.spots.b;commit();notify("Trade sides swapped");});
