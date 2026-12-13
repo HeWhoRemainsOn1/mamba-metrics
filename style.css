@@ -103,3 +103,6 @@
 /* V2.5 RC2 — dated player availability alerts; no valuation adjustments */
 .availability-note{margin:8px 0 16px;padding:12px 14px;border:1px solid #836541;border-left:4px solid #e5ad52;border-radius:9px;background:#2c2426;color:var(--text);font-size:12px;line-height:1.6}
 .availability-note a{color:var(--gold)}
+
+/* Expired per-view notices must stay hidden even when a card has display styling. */
+[data-notice-id][hidden]{display:none!important}
