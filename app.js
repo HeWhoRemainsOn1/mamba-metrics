@@ -211,6 +211,13 @@ function setup(){
  $("pick-slot").insertAdjacentHTML("beforeend",Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">Pick '+(i+1)+'</option>').join(""));
  document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.remove("active"));btn.classList.add("active");document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.id===btn.dataset.view));}));
  document.querySelectorAll("[data-add]").forEach(btn=>btn.addEventListener("click",()=>openAssetDialog(btn.dataset.add,btn.dataset.type)));
+ $("load-daniels-trade").addEventListener("click",()=>{
+  const a=["Dyson Daniels"],b=["Dejounte Murray","Jonathan Kuminga"];
+  if(![...a,...b].every(n=>playerByName.has(n))){notify("Trade preset unavailable in this player snapshot");return;}
+  remember();state.a=a.map(name=>({type:"player",name}));state.b=b.map(name=>({type:"player",name}));
+  state.spots={a:0,b:0};$("spots-a").value=0;$("spots-b").value=0;
+  commit();notify("Daniels trade loaded for review · Sleeper completion not verified");
+ });
  $("reset-trade").addEventListener("click",()=>{if(!state.a.length&&!state.b.length)return;remember();state.a=[];state.b=[];state.spots={a:0,b:0};$("spots-a").value=0;$("spots-b").value=0;commit();});
  $("swap-trade").addEventListener("click",()=>{remember();[state.a,state.b]=[state.b,state.a];[state.spots.a,state.spots.b]=[state.spots.b,state.spots.a];$("spots-a").value=state.spots.a;$("spots-b").value=state.spots.b;commit();notify("Trade sides swapped");});
  $("undo-trade").addEventListener("click",undo);
