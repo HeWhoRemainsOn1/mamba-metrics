@@ -4,11 +4,12 @@ const test=require("node:test"),assert=require("node:assert/strict"),fs=require(
 const {JSDOM}=require("jsdom");
 const root=path.join(__dirname,"..");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
-function app(){
+function app(initialStorage={}){
  const dom=new JSDOM(read("index.html"),{url:"https://example.test/mamba-metrics/",runScripts:"outside-only",pretendToBeVisual:true});
  const w=dom.window,doc=w.document;
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
  w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+ for(const [key,value] of Object.entries(initialStorage))w.localStorage.setItem(key,String(value));
  w.eval(read("data.js"));
  w.eval(read("app.js"));
  const $=id=>doc.getElementById(id);
@@ -112,4 +113,24 @@ test("Daniels trade preset loads two-for-one without modifying player values",t=
  assert.match(x.$("total-a").textContent,/4,874/);
  assert.match(x.$("total-b").textContent,/5,487/);
  assert.ok(x.$("daniels-trade-status"));
+});
+
+
+test("first-view notices persist and expire after 24 hours without hiding transaction history",t=>{
+ const current=Date.now();
+ const oldTrade="mamba-metrics-notice-seen-trade-daniels-1437844491217162240";
+ const recentInjury="mamba-metrics-notice-seen-injury-keldon-2026-12-10";
+ const x=app({[oldTrade]:current-25*60*60*1000,[recentInjury]:current-2*60*60*1000});t.after(x.close);
+ const trade=x.doc.querySelector('.view.active [data-notice-id="trade-daniels-1437844491217162240"]');
+ const injury=x.doc.querySelector('.view.active [data-notice-id="injury-keldon-2026-12-10"]');
+ assert.equal(trade.hidden,true);
+ assert.equal(injury.hidden,false);
+ assert.equal(Number(x.w.localStorage.getItem(recentInjury)),current-2*60*60*1000);
+ assert.ok(x.$("daniels-trade-status"),"the completed trade remains in league activity data");
+});
+test("new trade notice starts its 24-hour clock on first actual view",t=>{
+ const x=app();t.after(x.close);
+ const key="mamba-metrics-notice-seen-trade-daniels-1437844491217162240";
+ assert.ok(Number(x.w.localStorage.getItem(key))>0);
+ assert.equal(x.doc.querySelector('.view.active [data-notice-id="trade-daniels-1437844491217162240"]').hidden,false);
 });
