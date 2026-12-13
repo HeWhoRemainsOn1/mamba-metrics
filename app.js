@@ -5,6 +5,32 @@ const data = window.MAMBA_DATA;
 const $=id=>document.getElementById(id);
 if(!data || !Array.isArray(data.players)) { document.body.insertAdjacentText("afterbegin","Player data is missing."); return; }
 const players=data.players;
+// Transient notices expire 24 hours after first viewing on this device.
+// Keep notice expiry independent of Sleeper transaction history or player values.
+const NOTICE_LIFETIME=24*60*60*1000;
+const noticeTimers=new Map();
+const noticeFirstSeen=new Map();
+function showExpiringNotice(el){
+ if(!el)return;
+ const id=el.getAttribute("data-notice-id");if(!id)return;
+ const key="mamba-metrics-notice-seen-"+id;
+ let first=noticeFirstSeen.get(key);
+ if(first===undefined){
+  try{const stored=Number(localStorage.getItem(key));if(stored>0&&Number.isFinite(stored))first=stored;}catch{}
+  if(first===undefined){first=Date.now();try{localStorage.setItem(key,String(first));}catch{}}
+  noticeFirstSeen.set(key,first);
+ }
+ const remaining=NOTICE_LIFETIME-(Date.now()-first);
+ el.hidden=remaining<=0;
+ if(noticeTimers.has(el))clearTimeout(noticeTimers.get(el));
+ if(remaining>0)noticeTimers.set(el,setTimeout(()=>{el.hidden=true;noticeTimers.delete(el);},remaining));
+}
+function showActiveNotices(){
+ if(document.hidden)return;
+ document.querySelectorAll(".view.active [data-notice-id]").forEach(showExpiringNotice);
+}
+window.MAMBA_NOTICE={showActiveNotices};
+
 const playerAlerts=data.playerAlerts||{};
 const alertFor=name=>playerAlerts[name]||null;
 const alertLabel=name=>{const a=alertFor(name);return a?" · "+a.status+" ("+a.reported+")":"";};
@@ -248,6 +274,9 @@ function setup(){
  const rules=[["Year range","2027–2031"],["Class multiplier","0.80–1.20"],["Pick annual retention","90%"],["Unknown pick slot","Average of 12 selections"],["Elite premium","3% at 6,000 · 5% at 7,000 · 8% at 8,000 · 10% at 9,000"],["Elite premium applies to","Top player only, not picks"],["Roster space cost","500 per net extra player beyond free spots"],["Trade difference","Gap ÷ larger adjusted total"],["Assessment tiers","≤5% excellent, ≤10% fair, ≤15% slight, ≤20% review, ≤30% significant, >30% heavily lopsided"]];
  $("rules").innerHTML=rules.map(([k,v])=>'<div class="rule-row"><span>'+escapeHTML(k)+'</span><span>'+escapeHTML(v)+'</span></div>').join("");
  loadSaved();render();renderRankings();renderPicks();
+ showActiveNotices();
+ document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>setTimeout(showActiveNotices,0)));
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)showActiveNotices();});
  if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{}));
  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install").hidden=false;});
  $("install").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("install").hidden=true;});
