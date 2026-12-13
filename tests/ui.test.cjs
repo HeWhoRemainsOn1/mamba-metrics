@@ -101,3 +101,15 @@ test("Sleeper transactions display even when roster metadata is unavailable",asy
  assert.match(x.$("league-transactions").textContent,/Test Player/);
  assert.match(x.$("league-transaction-count").textContent,/1 recent transaction/);
 });
+
+
+test("Daniels trade preset loads two-for-one without modifying player values",t=>{
+ const x=app();t.after(x.close);
+ x.click("#load-daniels-trade");
+ assert.match(x.$("assets-a").textContent,/Dyson Daniels/);
+ assert.match(x.$("assets-b").textContent,/Dejounte Murray/);
+ assert.match(x.$("assets-b").textContent,/Jonathan Kuminga/);
+ assert.match(x.$("total-a").textContent,/4,874/);
+ assert.match(x.$("total-b").textContent,/5,487/);
+ assert.ok(x.$("daniels-trade-status"));
+});
