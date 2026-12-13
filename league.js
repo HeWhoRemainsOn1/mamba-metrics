@@ -96,13 +96,27 @@ function renderTransactions(){
   el.append(desc);root.append(el);
  }
 }
+function renderDanielsTradeStatus(){
+ const node=$("daniels-trade-status");if(!node)return;
+ const crown=rosterById(1),phoshizzle=rosterById(2);
+ const has=(roster,id)=>(roster?.players||[]).map(String).includes(String(id));
+ const completed=state.transactions.some(tx=>tx?.type==="trade"&&tx.status==="complete"&&
+   String(tx.adds?.["2449"])==="1"&&String(tx.adds?.["1713"])==="2"&&String(tx.adds?.["2306"])==="2"&&!(tx.draft_picks||[]).length);
+ const moved=crown&&phoshizzle&&has(crown,"2449")&&!has(crown,"1713")&&!has(crown,"2306")&&has(phoshizzle,"1713")&&has(phoshizzle,"2306")&&!has(phoshizzle,"2449");
+ const original=crown&&phoshizzle&&has(crown,"1713")&&has(crown,"2306")&&!has(crown,"2449")&&has(phoshizzle,"2449");
+ if(completed){node.textContent="Confirmed: Sleeper records this exact trade as complete. Refresh the rosters if they have not updated yet.";}
+ else if(moved){node.textContent="Roster movement verified: Daniels is on THE CROWN COLLECTOR and Dejounte + Kuminga are on PhoShizzle. The matching completed transaction is not in the fetched activity window.";}
+ else if(original){node.textContent="Not yet verified: Sleeper still lists Dejounte Murray and Jonathan Kuminga on THE CROWN COLLECTOR, and Dyson Daniels on PhoShizzle. Accepted trades may still be processing.";}
+ else if(crown&&phoshizzle){node.textContent="Not confirmed: Sleeper roster assignments differ from the expected completed trade. Check the transaction in Sleeper.";}
+ else {node.textContent="Verification unavailable: no Sleeper roster data received. Refresh now to retry.";}
+}
 function render(){
  $("league-name").textContent=state.league?.name||"Mamba Mentality";
  $("league-week").textContent="Week "+state.leg;
  $("league-roster-count").textContent=state.rosters.length+" teams";
  $("league-transaction-count").textContent=state.transactions.filter(t=>t.status==="complete").length+" recent transactions";
  $("league-last-sync").textContent=state.updated?"Last refreshed: "+state.updated.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}):"";
- renderStandings();renderTransactions();
+ renderStandings();renderTransactions();renderDanielsTradeStatus();
 }
 const LAST_GOOD_CACHE="mamba-metrics-sleeper-activity-v2";
 function restoreActivity(){
