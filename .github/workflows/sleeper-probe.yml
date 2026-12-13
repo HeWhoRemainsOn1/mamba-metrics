@@ -1,4 +1,5 @@
 name: Sleeper NBA API connectivity check
+# Post-processing roster verification requested Dec 13, 2026
 on:
   workflow_dispatch:
   push:
