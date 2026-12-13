@@ -1,16 +1,16 @@
-# Mamba Metrics — Release Candidate (V2.5 RC4)
+# Mamba Metrics — Release Candidate (V2.5 RC6)
 
 Mobile-first, installable dynasty basketball trade calculator for the **Mamba Mentality** fantasy league.
 
 ## Status
 
-**V2.5 Release Candidate 4 (December 13, 2026)**, with the unchanged **V1.0 commissioner valuation snapshot (December 12, 2026)**. All seven owner-run phone tests passed and 17 automated regression tests passed. This is a candidate for league release, not a source of live NBA player values.
+**V2.5 Release Candidate 6 (December 13, 2026)**, with the unchanged **V1.0 commissioner valuation snapshot (December 12, 2026)**. All seven owner-run phone tests passed and 17 automated regression tests passed. This is a candidate for league release, not a source of live NBA player values.
 
-## V2.5 RC4: completed Dyson Daniels trade (December 13, 2026)
+## V2.5 RC6: Jusuf Nurkić addition (December 13, 2026)\n\n- Added missing Utah Jazz center Jusuf Nurkić (age 32) to search, rankings and trade builder. Entry has a **provisional** 2,600 dynasty value and estimated 23.0 league FPPG. These are NOT part of the original commissioner-approved 303-player workbook; values should be reviewed against the full league scoring data before final publication.\n- Preserved original 303 dynasty valuations, roster rules and draft values; dataset now has 304 entries.\n\n## V2.5 RC4: completed Dyson Daniels trade (December 13, 2026)
 
 - Verified Sleeper Week 8 transaction 1437844491217162240 as **complete**: THE CROWN COLLECTOR received Dyson Daniels; PhoShizzle received Dejounte Murray and Jonathan Kuminga; no draft picks.
 - Trade tab now labels this as a verified completed trade and loads the exact 2-for-1 into the calculator with one tap. League Activity displays live Sleeper verification after refresh.
-- This is a *trade-status and preset update*, not a revaluation or public fantasy-owner roster table. The 303-player V1.0 dynasty baseline and all trade math remain unchanged.
+- This is a *trade-status and preset update*, not a revaluation or public fantasy-owner roster table. The original 303-player V1.0 dynasty baseline and all trade math remain unchanged.
 
 ## V2.5 RC2: manual injury alerts
 
@@ -49,7 +49,7 @@ Mobile-first, installable dynasty basketball trade calculator for the **Mamba Me
 
 ## Included
 
-- All **303** actual commissioner-ranked players from `Mamba_Mentality_League_V1_0.xlsx`.
+- All **303** actual commissioner-ranked players, plus one clearly marked provisional addition (Jusuf Nurkić) from `Mamba_Mentality_League_V1_0.xlsx`.
 - Player search, rankings, position filtering, NBA teams, and FPPG. Fantasy team ownership and combined team values are intentionally excluded.
 - Trade package builder with up to eight assets on each side.
 - Draft pick values (2027–2031), three rounds, unknown selections valued at the round average, 10% annual discount, and user-set class multiplier 0.8–1.2.
