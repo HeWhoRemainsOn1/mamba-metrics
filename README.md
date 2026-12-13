@@ -1,10 +1,16 @@
-# Mamba Metrics — Release Candidate (V2.5 RC2)
+# Mamba Metrics — Release Candidate (V2.5 RC4)
 
 Mobile-first, installable dynasty basketball trade calculator for the **Mamba Mentality** fantasy league.
 
 ## Status
 
-**V2.5 Release Candidate 2 (December 12, 2026)**, with the unchanged **V1.0 commissioner valuation snapshot (December 12, 2026)**. All seven owner-run phone tests passed and 17 automated regression tests passed. This is a candidate for league release, not a source of live NBA player values.
+**V2.5 Release Candidate 4 (December 13, 2026)**, with the unchanged **V1.0 commissioner valuation snapshot (December 12, 2026)**. All seven owner-run phone tests passed and 17 automated regression tests passed. This is a candidate for league release, not a source of live NBA player values.
+
+## V2.5 RC4: completed Dyson Daniels trade (December 13, 2026)
+
+- Verified Sleeper Week 8 transaction 1437844491217162240 as **complete**: THE CROWN COLLECTOR received Dyson Daniels; PhoShizzle received Dejounte Murray and Jonathan Kuminga; no draft picks.
+- Trade tab now labels this as a verified completed trade and loads the exact 2-for-1 into the calculator with one tap. League Activity displays live Sleeper verification after refresh.
+- This is a *trade-status and preset update*, not a revaluation or public fantasy-owner roster table. The 303-player V1.0 dynasty baseline and all trade math remain unchanged.
 
 ## V2.5 RC2: manual injury alerts
 
