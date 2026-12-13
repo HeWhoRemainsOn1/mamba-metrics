@@ -1,5 +1,5 @@
 /* Offline support: serve fresh data when connected, fall back to last cached snapshot. */
-const CACHE_NAME='mamba-metrics-v2-5-rc5-viewed-notice-expiry-20261213';
+const CACHE_NAME='mamba-metrics-v2-5-rc6-nurkic-20261213';
 const CORE=['./','./index.html','./style.css','./app.js','./league.js','./data.js','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))),self.clients.claim()]));});
