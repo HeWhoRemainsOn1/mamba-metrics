@@ -85,6 +85,18 @@ jobs:
                   from collections import Counter
                   print("TX_WEEK_DIAGNOSTIC",week,"statuses:",dict(Counter(x.get("status","none") for x in tx)),"types:",dict(Counter(x.get("type","none") for x in tx)),"complete_count:",sum(x.get("status")=="complete" for x in tx))
 
+          # Targeted verification for the reported Crown Collector / PhoShizzle Daniels trade.
+          for week in range(max(1,leg-5),leg+1):
+              ts=call("trade_verify_week_"+str(week),"/league/"+lid+"/transactions/"+str(week))
+              if not isinstance(ts,list): continue
+              for tx in ts:
+                  if tx.get("type")=="trade" and (1 in (tx.get("roster_ids") or []) or 2 in (tx.get("roster_ids") or [])):
+                      print("CROWN_TRADE_VERIFY",json.dumps({"week":week,"transaction_id":tx.get("transaction_id"),"status":tx.get("status"),"roster_ids":tx.get("roster_ids"),"adds":tx.get("adds"),"drops":tx.get("drops"),"draft_picks":tx.get("draft_picks"),"status_updated":tx.get("status_updated")},ensure_ascii=False))
+          if isinstance(rosters,list):
+              for roster in rosters:
+                  if roster.get("roster_id") in (1,2):
+                      print("CURRENT_CROWN_PHOSHIZZLE",roster.get("roster_id"),json.dumps(roster.get("players") or []))
+
           traded=call("traded_picks","/league/"+lid+"/traded_picks")
           if isinstance(traded,list):
               for p in traded:
