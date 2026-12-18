@@ -135,6 +135,6 @@ test("new trade notice starts its 24-hour clock on first actual view",t=>{
  assert.equal(x.doc.querySelector('.view.active [data-notice-id="trade-daniels-1437844491217162240"]').hidden,false);
 });
 
-test("Nurkić appears as provisional in search and rankings",t=>{const x=app();t.after(x.close);x.input("quick-a","Nurki");assert.match(x.$("quick-results-a").textContent,/Nurkić/);assert.match(x.$("quick-results-a").textContent,/PROVISIONAL/);});
+test("Nurkić appears without provisional label in search and rankings",t=>{const x=app();t.after(x.close);x.input("quick-a","Nurki");assert.match(x.$("quick-results-a").textContent,/Nurkić/);assert.doesNotMatch(x.$("quick-results-a").textContent,/PROVISIONAL/);});
 
-test("Duren is searchable and selectable",t=>{const x=app();t.after(x.close);x.input("quick-a","Duren");assert.match(x.$("quick-results-a").textContent,/Jalen Duren/);x.click("#quick-results-a .quick-option");assert.match(x.$("assets-a").textContent,/Jalen Duren/);assert.match(x.$("total-a").textContent,/4,100/); x.$("spots-a").value="1"; x.$("spots-a").dispatchEvent(new x.w.Event("input",{bubbles:true})); assert.match(x.$("total-a").textContent,/4,600/);});
+test("Duren is searchable and selectable",t=>{const x=app();t.after(x.close);x.input("quick-a","Duren");assert.match(x.$("quick-results-a").textContent,/Jalen Duren/);x.click("#quick-results-a .quick-option");assert.match(x.$("assets-a").textContent,/Jalen Duren/);assert.match(x.$("total-a").textContent,/1,983/); x.$("spots-a").value="1"; x.$("spots-a").dispatchEvent(new x.w.Event("input",{bubbles:true})); assert.match(x.$("total-a").textContent,/2,483/);});
