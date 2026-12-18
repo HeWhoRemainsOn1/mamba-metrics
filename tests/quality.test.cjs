@@ -125,6 +125,6 @@ test("dated injury alert is separate from immutable valuation baseline",()=>{
  assert.ok(read("index.html").includes("injury alerts are dated and not live"));
 });
 
-test("Nurkić is searchable with a clearly provisional standalone value",()=>{const p=data.players.find(x=>x.name==="Jusuf Nurkić");assert.ok(p);assert.equal(p.team,"UTA");assert.equal(p.value,2600);assert.equal(p.provisional,true);assert.equal(data.players.filter(x=>x.provisional).length,2);});
+test("Nurkić is searchable with a model-calculated standalone value",()=>{const p=data.players.find(x=>x.name==="Jusuf Nurkić");assert.ok(p);assert.equal(p.team,"UTA");assert.equal(p.value,2421);assert.equal(Boolean(p.provisional),false);assert.equal(data.players.filter(x=>x.provisional).length,0);});
 
-test("Duren is present and valued as provisional",()=>{const p=calc.playerByName.get("Jalen Duren");assert.ok(p);assert.equal(p.provisional,true);assert.equal(calc.assetValue(player("Jalen Duren")),4600);});
+test("Duren is present and valued by baseline model",()=>{const p=calc.playerByName.get("Jalen Duren");assert.ok(p);assert.equal(Boolean(p.provisional),false);assert.equal(calc.assetValue(player("Jalen Duren")),2483);});
