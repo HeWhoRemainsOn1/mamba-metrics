@@ -26,9 +26,9 @@ const pick=(year=2027,round=1,slot=0,owner="Waffle House",multiplier=1)=>({type:
 const player=name=>({type:"player",name});
 function reset(){calc.state.a=[];calc.state.b=[];calc.state.spots.a=0;calc.state.spots.b=0;}
 
-test("baseline: 304 entries including Nurkić, no public fantasy owners, unique names, model constants",()=>{
- assert.equal(data.players.length,304);
- assert.equal(new Set(data.players.map(p=>p.name)).size,304);
+test("baseline: 305 entries including Nurkić and Duren, no public fantasy owners, unique names, model constants",()=>{
+ assert.equal(data.players.length,305);
+ assert.equal(new Set(data.players.map(p=>p.name)).size,305);
  assert.ok(data.players.every(p=>typeof p.value==="number"&&p.value>=0&&!Object.hasOwn(p,"owner")));
  assert.equal(data.baseYear,2027);assert.equal(data.annualRetention,.9);assert.equal(data.rosterCost,500);
 });
@@ -125,4 +125,6 @@ test("dated injury alert is separate from immutable valuation baseline",()=>{
  assert.ok(read("index.html").includes("injury alerts are dated and not live"));
 });
 
-test("Nurkić is searchable with a clearly provisional standalone value",()=>{const p=data.players.find(x=>x.name==="Jusuf Nurkić");assert.ok(p);assert.equal(p.team,"UTA");assert.equal(p.value,2600);assert.equal(p.provisional,true);assert.equal(data.players.filter(x=>x.provisional).length,1);});
+test("Nurkić is searchable with a clearly provisional standalone value",()=>{const p=data.players.find(x=>x.name==="Jusuf Nurkić");assert.ok(p);assert.equal(p.team,"UTA");assert.equal(p.value,2600);assert.equal(p.provisional,true);assert.equal(data.players.filter(x=>x.provisional).length,2);});
+
+test("Duren is present and valued as provisional",()=>{const p=calc.playerByName.get("Jalen Duren");assert.ok(p);assert.equal(p.provisional,true);assert.equal(calc.assetValue(player("Jalen Duren")),4600);});
