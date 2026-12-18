@@ -1,10 +1,10 @@
 /* Offline support: serve fresh data when connected, fall back to last cached snapshot. */
-const CACHE_NAME='mamba-metrics-duren-20261217';
-const CORE=['./','./index.html','./style.css','./app.js','./league.js','./data.js','./manifest.webmanifest','./icon.svg'];
+const CACHE_NAME='mamba-metrics-20261217-duren-v2';
+const CORE=['./','./index.html','./style.css','./app.js?v=20261217-duren-v2','./league.js','./data.js?v=20261217-duren-v2','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))),self.clients.claim()]));});
 self.addEventListener('fetch',event=>{
  const req=event.request;if(req.method!=='GET')return;
  const url=new URL(req.url);if(url.origin!==self.location.origin)return;
- event.respondWith(fetch(req).then(response=>{if(response.ok){const clone=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(req,clone)).catch(()=>{});}return response;}).catch(async()=>await caches.match(req)||await caches.match('./index.html')||Response.error()));
+ event.respondWith(fetch(req,{cache:'no-store'}).then(response=>{if(response.ok){const clone=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(req,clone)).catch(()=>{});}return response;}).catch(async()=>await caches.match(req)||await caches.match('./index.html')||Response.error()));
 });
