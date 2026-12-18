@@ -33,7 +33,7 @@ window.MAMBA_NOTICE={showActiveNotices};
 
 const playerAlerts=data.playerAlerts||{};
 const alertFor=name=>playerAlerts[name]||null;
-const alertLabel=name=>{const a=alertFor(name);return a?" · "+a.status+" ("+a.reported+")":"";};
+const alertLabel=name=>{const a=alertFor(name);if(!a)return "";return " · "+a.status+" ("+a.reported+")"+(a.reason?" — "+a.reason:"")+(a.status!=="RETURNED"?" · Expected return: "+(a.expectedReturn||"Unknown"):"")+(a.valuationReview?" · Dynasty review flagged":"");};
 const provisionalLabel=p=>p?.provisional?" · PROVISIONAL ESTIMATE":"";
 const playerByName=new Map(players.map(p=>[p.name,p]));
 const $all=(selector)=>Array.from(document.querySelectorAll(selector));
