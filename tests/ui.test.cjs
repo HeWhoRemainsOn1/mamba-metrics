@@ -19,7 +19,7 @@ function app(initialStorage={}){
 }
 test("initial mobile app renders rankings, trade totals and pick presets",t=>{
  const x=app();t.after(x.close);
- assert.match(x.$("dataset-count").textContent,/304 ranked players/);
+ assert.match(x.$("dataset-count").textContent,/305 ranked players/);
  assert.equal(x.$("total-a").textContent,"0");
  assert.equal(x.$("total-b").textContent,"0");
  const presets=[...x.doc.querySelectorAll("[data-preset-year]")].map(b=>b.textContent.trim());
@@ -136,3 +136,5 @@ test("new trade notice starts its 24-hour clock on first actual view",t=>{
 });
 
 test("Nurkić appears as provisional in search and rankings",t=>{const x=app();t.after(x.close);x.input("quick-a","Nurki");assert.match(x.$("quick-results-a").textContent,/Nurkić/);assert.match(x.$("quick-results-a").textContent,/PROVISIONAL/);});
+
+test("Duren is searchable and selectable",t=>{const x=app();t.after(x.close);x.input("quick-a","Duren");assert.match(x.$("quick-results-a").textContent,/Jalen Duren/);x.click("#quick-results-a .quick-option");assert.match(x.$("assets-a").textContent,/Jalen Duren/);assert.match(x.$("total-a").textContent,/4,600/);});
