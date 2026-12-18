@@ -1,6 +1,6 @@
 /* Offline support: serve fresh data when connected, fall back to last cached snapshot. */
-const CACHE_NAME='mamba-metrics-20261217-model-v4';
-const CORE=['./','./index.html','./style.css','./app.js?v=20261217-duren-v2','./league.js','./data.js','./data.js?v=20261217-duren-v2','./manifest.webmanifest','./icon.svg'];
+const CACHE_NAME='mamba-metrics-20261218-injury-v1';
+const CORE=['./','./index.html','./style.css','./app.js?v=20261218-injury-v1','./league.js','./data.js','./data.js?v=20261218-injury-v1','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))),self.clients.claim()]));});
 self.addEventListener('fetch',event=>{
