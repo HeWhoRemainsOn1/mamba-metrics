@@ -5,6 +5,9 @@ const data = window.MAMBA_DATA;
 const $=id=>document.getElementById(id);
 if(!data || !Array.isArray(data.players)) { document.body.insertAdjacentText("afterbegin","Player data is missing."); return; }
 const players=data.players;
+// Normalize search text only; keep canonical names and valuation records untouched.
+const searchKey=text=>text.trim().normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase();
+const matchesSearch=(query,...fields)=>fields.some(field=>searchKey(field).includes(query));
 // Transient notices expire 24 hours after first viewing on this device.
 // Keep notice expiry independent of Sleeper transaction history or player values.
 const NOTICE_LIFETIME=24*60*60*1000;
@@ -63,7 +66,7 @@ function loadSaved(){try{
  $("spots-a").value=state.spots.a;$("spots-b").value=state.spots.b;
  }catch{}}
 function clearQuick(side){$("quick-results-"+side).replaceChildren();$("quick-results-"+side).hidden=true;$("quick-"+side).setAttribute("aria-expanded","false");quickActive[side]=-1;}
-function quickMatches(side){const q=$("quick-"+side).value.trim().toLocaleLowerCase();if(!q)return [];return players.filter(p=>p.name.toLocaleLowerCase().includes(q)).slice(0,7);}
+function quickMatches(side){const q=searchKey($("quick-"+side).value);if(!q)return [];return players.filter(p=>matchesSearch(q,p.name)).slice(0,7);}
 function addPlayer(side,name){if(state[side].length>=MAX_ASSETS){notify("Maximum eight assets per team");return false;}
  if([...state.a,...state.b].some(x=>x.type==="player"&&x.name===name)){notify("That player is already in this trade");return false;}
  if(!playerByName.has(name))return false;remember();state[side].push({type:"player",name});commit();return true;}
@@ -167,8 +170,8 @@ function openAssetDialog(side,type){
  $("asset-dialog").showModal();if(type==="player")$("player-search").focus();
 }
 function renderPlayerOptions(query){
- const q=query.trim().toLocaleLowerCase(),box=$("player-options");box.replaceChildren();
- const filtered=players.filter(p=>[p.name,p.team].some(f=>f.toLocaleLowerCase().includes(q))).slice(0,35);
+ const q=searchKey(query),box=$("player-options");box.replaceChildren();
+ const filtered=players.filter(p=>matchesSearch(q,p.name,p.team)).slice(0,35);
  if(!filtered.length){box.textContent="No matching players";return;}
  for(const p of filtered){const button=document.createElement("button");button.type="button";button.className="player-choice";button.innerHTML="<div><strong>"+escapeHTML(p.name)+"</strong><div class='rank-sub'>"+escapeHTML(p.positions)+" · "+escapeHTML(p.team)+" · #"+p.rank+escapeHTML(alertLabel(p.name)+provisionalLabel(p))+"</div></div><span>"+value(p.value)+"</span>";
   button.addEventListener("click",()=>{const next={type:"player",name:p.name};if([...state.a,...state.b].some(x=>x.type==="player"&&x.name===p.name)){$("dialog-error").textContent="That player is already in this trade.";return;}if(addPlayer(state.side,p.name))$("asset-dialog").close();});
@@ -215,8 +218,8 @@ function confirmPick(){
 }
 let rankingPageSize=40;
 function renderRankings(){
- const q=state.rankSearch.trim().toLocaleLowerCase(),pos=state.rankPos;
- const selected=players.filter(p=>(!pos||p.positions.split(" ").includes(pos))&&(!q||[p.name,p.team,p.positions].some(x=>x.toLocaleLowerCase().includes(q))));
+ const q=searchKey(state.rankSearch),pos=state.rankPos;
+ const selected=players.filter(p=>(!pos||p.positions.split(" ").includes(pos))&&(!q||matchesSearch(q,p.name,p.team,p.positions)));
  const totalPages=Math.max(1,Math.ceil(selected.length/rankingPageSize));state.rankPage=Math.min(Math.max(0,state.rankPage),totalPages-1);
  const box=$("rank-list");box.replaceChildren();
  const frag=document.createDocumentFragment();

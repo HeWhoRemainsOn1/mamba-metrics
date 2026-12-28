@@ -35,9 +35,7 @@ test("quick add, duplicate rejection, swap, undo and reset work together",t=>{
  x.click("#quick-results-b .quick-option");
  assert.ok(!x.$("assets-b").textContent.includes("Victor Wembanyama"),"duplicate not rejected");
  x.input("quick-b","Doncic");
- // Search diacritics require actual player name; find another distinctive single-word player.
- x.input("quick-b","Jokic");
- if(!x.$("quick-results-b").querySelector(".quick-option")) x.input("quick-b","Tatum");
+ assert.match(x.$("quick-results-b").textContent,/Luka Dončić/);
  x.click("#quick-results-b .quick-option");
  const second=x.$("assets-b").textContent;
  x.click("#swap-trade");
@@ -138,3 +136,48 @@ test("new trade notice starts its 24-hour clock on first actual view",t=>{
 test("Nurkić appears without provisional label in search and rankings",t=>{const x=app();t.after(x.close);x.input("quick-a","Nurki");assert.match(x.$("quick-results-a").textContent,/Nurkić/);assert.doesNotMatch(x.$("quick-results-a").textContent,/PROVISIONAL/);});
 
 test("Duren is searchable and selectable",t=>{const x=app();t.after(x.close);x.input("quick-a","Duren");assert.match(x.$("quick-results-a").textContent,/Jalen Duren/);x.click("#quick-results-a .quick-option");assert.match(x.$("assets-a").textContent,/Jalen Duren/);assert.match(x.$("total-a").textContent,/1,983/); x.$("spots-a").value="1"; x.$("spots-a").dispatchEvent(new x.w.Event("input",{bubbles:true})); assert.match(x.$("total-a").textContent,/2,483/);});
+
+test("accent-insensitive searches work in both quick-adds, player dialog and rankings",t=>{
+ const x=app();t.after(x.close);
+ const cases=[
+  ["Egor Demin","Egor Dëmin"],["Luka Doncic","Luka Dončić"],
+  ["Nikola Jokic","Nikola Jokić"],["Alperen Sengun","Alperen Şengün"],
+  ["Jusuf Nurkic","Jusuf Nurkić"],["Dennis Schroder","Dennis Schröder"],
+  ["Hugo Gonzalez","Hugo González"],["Nikola Vucevic","Nikola Vučević"]
+ ];
+ for(const [plain,canonical] of cases){
+  const p=x.w.MAMBA_DATA.players.find(p=>p.name===canonical);
+  assert.ok(p,canonical+" missing");
+  const formatted=p.value.toLocaleString("en-US");
+  for(const query of [plain,canonical,canonical.normalize("NFD"),"  "+plain.toUpperCase()+"  "]){
+   for(const side of ["a","b"]){
+    x.input("quick-"+side,query);
+    const option=[...x.$("quick-results-"+side).querySelectorAll(".quick-option")].find(el=>el.querySelector("strong").textContent===canonical);
+    assert.ok(option,query+" not found in quick "+side);
+    assert.equal(option.querySelector("b").textContent,formatted);
+   }
+   x.click('[data-add="a"][data-type="player"]');
+   x.input("player-search",query);
+   const choice=[...x.$("player-options").querySelectorAll(".player-choice")].find(el=>el.querySelector("strong").textContent===canonical);
+   assert.ok(choice,query+" not found in player dialog");
+   assert.equal(choice.querySelector("span").textContent,formatted);
+   x.$("asset-dialog").close();
+   x.input("rank-search",query);
+   const row=[...x.$("rank-list").querySelectorAll(".rank-item")].find(el=>el.querySelector(".rank-name").textContent===canonical);
+   assert.ok(row,query+" not found in rankings");
+   assert.equal(row.querySelector(".rank-value").firstChild.textContent,formatted);
+  }
+ }
+ x.input("quick-a","Egor Demin");
+ x.click("#quick-results-a .quick-option");
+ assert.match(x.$("assets-a").textContent,/Egor Dëmin/);
+ x.input("spots-a","1");
+ const egor=x.w.MAMBA_DATA.players.find(p=>p.name==="Egor Dëmin");
+ assert.equal(x.$("total-a").textContent,egor.value.toLocaleString("en-US"));
+ x.input("quick-b","Egor Dëmin");
+ x.click("#quick-results-b .quick-option");
+ assert.doesNotMatch(x.$("assets-b").textContent,/Egor Dëmin/);
+ const saved=JSON.parse(x.w.localStorage.getItem("mamba-metrics-trade-"+x.w.MAMBA_DATA.snapshotDate));
+ assert.equal(saved.a[0].name,"Egor Dëmin");
+ assert.equal(saved.b.length,0);
+});
