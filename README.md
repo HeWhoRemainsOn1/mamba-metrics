@@ -92,3 +92,7 @@ Mamba Mentality uses Sleeper NBA Lock-In mode (`game_mode: 1`). We checked the c
 - Load recent transactions even if owner/team metadata cannot be retrieved.
 - Show partial failures and counts instead of hiding the entire feed.
 - Cache the last successful league activity locally for 24 hours to avoid a blank screen during temporary connection trouble.
+
+## December 28, 2026 — prospect valuation pathway
+
+Thomas Sorber (OKC, C, age 21, 2025 pick 15) is searchable and selectable with a separately labeled **1,800 prospect estimate**, not a production-model value or a new official baseline rank. No NBA regular-season FPPG is reported. Reference: Joan Beringer (2,495) and Khaman Maluach (2,297), comparable young first-round centers. Average 2,396 × 75% = 1,797, rounded to the nearest 100. The 25% combined discount is a discretionary estimate: 15 percentage points for injury uncertainty and 10 for unproven role/production. Review after NBA debut and again after 10 played games. The official NBA roster/player page and Dec 27 injury report are recorded in the player's data. All prior 305 player records and trade rules are unchanged. Prospect entries store `valuationType: "prospect"`, `rank: null`, and `fppg: null` until NBA production can be verified. Do not treat absent games as zero production.

@@ -181,3 +181,28 @@ test("accent-insensitive searches work in both quick-adds, player dialog and ran
  assert.equal(saved.a[0].name,"Egor Dëmin");
  assert.equal(saved.b.length,0);
 });
+
+test("Sorber is searchable, selectable and explicitly distinguished from ranked NBA production",t=>{
+ const x=app();t.after(x.close);
+ assert.match(x.$("dataset-count").textContent,/305 ranked players · 1 prospect/);
+ for(const side of ["a","b"]){
+  x.input("quick-"+side,"Thomas Sorber");
+  const r=x.$("quick-results-"+side).textContent;
+  assert.match(r,/Thomas Sorber/);assert.match(r,/PROSPECT ESTIMATE/);
+  assert.match(r,/1,800/);assert.match(r,/OUT/);
+ }
+ x.click('[data-add="a"][data-type="player"]');
+ x.input("player-search","Sorber");
+ assert.match(x.$("player-options").textContent,/PROSPECT ESTIMATE/);
+ x.click("#player-options .player-choice");
+ assert.match(x.$("assets-a").textContent,/Thomas Sorber/);
+ assert.match(x.$("assets-a").textContent,/PROSPECT ESTIMATE/);
+ x.input("spots-a","1");assert.equal(x.$("total-a").textContent,"1,800");
+ x.click("#quick-results-b .quick-option");
+ assert.doesNotMatch(x.$("assets-b").textContent,/Thomas Sorber/);
+ x.input("rank-search","Sorber");
+ assert.match(x.$("rank-list").textContent,/No NBA FPPG/);
+ assert.match(x.$("rank-list").textContent,/PROSPECT ESTIMATE/);
+ assert.doesNotMatch(x.$("rank-list").textContent,/#null|0\.00 FPPG/);
+ assert.equal(x.$("rank-list").querySelector(".rank-num").textContent,"—");
+});

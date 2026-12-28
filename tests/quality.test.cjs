@@ -152,3 +152,16 @@ test("offline shell precaches the same versioned app script as the HTML",()=>{
  const appScript=read("index.html").match(/<script src="(\.\/app\.js\?v=[^"]+)"/)[1];
  assert.ok(read("sw.js").includes("'"+appScript+"'"));
 });
+
+test("Sorber uses the documented distinct prospect calculation with no invented NBA production",()=>{
+ const p=data.players.find(p=>p.name==="Thomas Sorber");assert.ok(p);
+ assert.equal(p.valuationType,"prospect");assert.equal(p.rank,null);assert.equal(p.fppg,null);assert.equal(p.prospect.nbaGames,0);
+ const comps=p.prospect.comparables;
+ for(const c of comps)assert.equal(calc.playerByName.get(c.name).value,c.value);
+ const mean=comps.reduce((sum,c)=>sum+c.value,0)/comps.length;
+ assert.equal(mean,p.prospect.referenceValue);
+ assert.equal(p.value,Math.round(mean*(1-p.prospect.discount)/p.prospect.roundTo)*p.prospect.roundTo);
+ assert.equal(p.value,1800);assert.equal(calc.assetValue(player(p.name)),p.value);
+ assert.equal(data.playerAlerts[p.name].status,"OUT");
+ assert.equal(data.players.filter(p=>p.valuationType!=="prospect").length,305);
+});

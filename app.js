@@ -37,7 +37,10 @@ window.MAMBA_NOTICE={showActiveNotices};
 const playerAlerts=data.playerAlerts||{};
 const alertFor=name=>playerAlerts[name]||null;
 const alertLabel=name=>{const a=alertFor(name);if(!a)return "";return " · "+a.status+" ("+a.reported+")"+(a.reason?" — "+a.reason:"")+(a.status!=="RETURNED"?" · Expected return: "+(a.expectedReturn||"Unknown"):"")+(a.valuationReview?" · Dynasty review flagged":"");};
-const provisionalLabel=p=>p?.provisional?" · PROVISIONAL ESTIMATE":"";
+const isProspect=p=>p?.valuationType==="prospect";
+const provisionalLabel=p=>isProspect(p)?" · PROSPECT ESTIMATE":p?.provisional?" · PROVISIONAL ESTIMATE":"";
+const rankLabel=p=>p.rank==null?"—":"#"+p.rank;
+const productionLabel=p=>p.fppg==null?"No NBA FPPG":p.fppg.toFixed(2)+" FPPG";
 const playerByName=new Map(players.map(p=>[p.name,p]));
 const $all=(selector)=>Array.from(document.querySelectorAll(selector));
 const value=n=>Number(n).toLocaleString("en-US");
@@ -117,7 +120,7 @@ function renderAssets(side){
   const asset=state[side][i],row=document.createElement("div");row.className="asset";
   const left=document.createElement("div"),name=document.createElement("div"),detail=document.createElement("div");
   name.className="asset-name";name.textContent=assetText(asset);
-  detail.className="asset-detail";detail.textContent=asset.type==="player"?[playerByName.get(asset.name)?.team,playerByName.get(asset.name)?.positions].filter(Boolean).join(" · ")+alertLabel(asset.name):"Class multiplier: "+Number(asset.multiplier).toFixed(2);
+  detail.className="asset-detail";detail.textContent=asset.type==="player"?[playerByName.get(asset.name)?.team,playerByName.get(asset.name)?.positions].filter(Boolean).join(" · ")+alertLabel(asset.name)+provisionalLabel(playerByName.get(asset.name)):"Class multiplier: "+Number(asset.multiplier).toFixed(2);
   left.append(name,detail);
   const right=document.createElement("div");right.className="asset-right";
   const score=document.createElement("strong");score.textContent=value(assetValue(asset));
@@ -157,7 +160,7 @@ function render(){
 }
 function report(){
  const a=calculate("a"),b=calculate("b"),pct=100*Math.abs(a.total-b.total)/Math.max(a.total,b.total);
- return ["MAMBA METRICS — DYNASTY TRADE","Data snapshot: "+data.snapshotDate,"","Team A receives:",...state.a.map(x=>"• "+assetText(x)+(x.type==="player"?alertLabel(x.name):"")+" — "+value(assetValue(x))),"Adjusted total: "+value(a.total),"","Team B receives:",...state.b.map(x=>"• "+assetText(x)+(x.type==="player"?alertLabel(x.name):"")+" — "+value(assetValue(x))),"Adjusted total: "+value(b.total),"","Trade difference: "+pct.toFixed(1)+"%",$("verdict-title").textContent,"Assessment: "+$("verdict-detail").textContent,"","Advisory only. Injury alerts are dated, manually maintained, and do not alter baseline values. Confirm current status and pick ownership."].join("\n");
+ return ["MAMBA METRICS — DYNASTY TRADE","Data snapshot: "+data.snapshotDate,"","Team A receives:",...state.a.map(x=>"• "+assetText(x)+(x.type==="player"?alertLabel(x.name)+provisionalLabel(playerByName.get(x.name)):"")+" — "+value(assetValue(x))),"Adjusted total: "+value(a.total),"","Team B receives:",...state.b.map(x=>"• "+assetText(x)+(x.type==="player"?alertLabel(x.name)+provisionalLabel(playerByName.get(x.name)):"")+" — "+value(assetValue(x))),"Adjusted total: "+value(b.total),"","Trade difference: "+pct.toFixed(1)+"%",$("verdict-title").textContent,"Assessment: "+$("verdict-detail").textContent,"","Advisory only. Injury alerts are dated, manually maintained, and do not alter baseline values. Confirm current status and pick ownership."].join("\n");
 }
 async function copyResult(){try{await navigator.clipboard.writeText(report());notify("Trade copied to clipboard");}catch{notify("Copy unavailable in this browser");}}
 async function shareResult(){if(navigator.share){try{await navigator.share({title:"Mamba Metrics trade",text:report()});}catch(e){if(e.name!=="AbortError")notify("Sharing unavailable");}}else await copyResult();}
@@ -173,7 +176,7 @@ function renderPlayerOptions(query){
  const q=searchKey(query),box=$("player-options");box.replaceChildren();
  const filtered=players.filter(p=>matchesSearch(q,p.name,p.team)).slice(0,35);
  if(!filtered.length){box.textContent="No matching players";return;}
- for(const p of filtered){const button=document.createElement("button");button.type="button";button.className="player-choice";button.innerHTML="<div><strong>"+escapeHTML(p.name)+"</strong><div class='rank-sub'>"+escapeHTML(p.positions)+" · "+escapeHTML(p.team)+" · #"+p.rank+escapeHTML(alertLabel(p.name)+provisionalLabel(p))+"</div></div><span>"+value(p.value)+"</span>";
+ for(const p of filtered){const button=document.createElement("button");button.type="button";button.className="player-choice";button.innerHTML="<div><strong>"+escapeHTML(p.name)+"</strong><div class='rank-sub'>"+escapeHTML(p.positions)+" · "+escapeHTML(p.team)+" · "+rankLabel(p)+escapeHTML(alertLabel(p.name)+provisionalLabel(p))+"</div></div><span>"+value(p.value)+"</span>";
   button.addEventListener("click",()=>{const next={type:"player",name:p.name};if([...state.a,...state.b].some(x=>x.type==="player"&&x.name===p.name)){$("dialog-error").textContent="That player is already in this trade.";return;}if(addPlayer(state.side,p.name))$("asset-dialog").close();});
   box.append(button);
  }
@@ -224,7 +227,7 @@ function renderRankings(){
  const box=$("rank-list");box.replaceChildren();
  const frag=document.createDocumentFragment();
  for(const p of selected.slice(state.rankPage*rankingPageSize,(state.rankPage+1)*rankingPageSize)){
-  const item=document.createElement("div");item.className="rank-item";item.innerHTML='<span class="rank-num">#'+p.rank+'</span><div class="rank-info"><div class="rank-name">'+escapeHTML(p.name)+'</div><div class="rank-sub">'+escapeHTML(p.team)+' · '+escapeHTML(p.positions)+' · Age '+p.age+escapeHTML(alertLabel(p.name)+provisionalLabel(p))+'</div></div><div class="rank-value">'+value(p.value)+'<small>'+p.fppg.toFixed(2)+' FPPG</small></div>';frag.append(item);
+  const item=document.createElement("div");item.className="rank-item";item.innerHTML='<span class="rank-num">'+rankLabel(p)+'</span><div class="rank-info"><div class="rank-name">'+escapeHTML(p.name)+'</div><div class="rank-sub">'+escapeHTML(p.team)+' · '+escapeHTML(p.positions)+' · Age '+p.age+escapeHTML(alertLabel(p.name)+provisionalLabel(p))+'</div></div><div class="rank-value">'+value(p.value)+'<small>'+escapeHTML(productionLabel(p))+'</small></div>';frag.append(item);
  }
  box.append(frag);$("rank-page").textContent=(selected.length?(state.rankPage+1):0)+" / "+totalPages+" · "+selected.length+" players";$("rank-prev").disabled=state.rankPage===0;$("rank-next").disabled=state.rankPage>=totalPages-1;
 }
@@ -235,7 +238,7 @@ function renderPicks(){
  const div=document.createElement("div");div.className="rank-item";div.innerHTML='<div class="rank-info"><div class="rank-name">'+(slot?round+"."+String(slot).padStart(2,"0"):"Unknown selection")+'</div><div class="rank-sub">'+year+' · Round '+round+'</div></div><div class="rank-value">'+value(score)+'</div>';box.append(div);}
 }
 function setup(){
- $("snapshot-date").textContent="Snapshot: "+data.snapshotDate;$("dataset-count").textContent=players.length+" ranked players";
+ $("snapshot-date").textContent="Snapshot: "+data.snapshotDate;const prospects=players.filter(isProspect).length;$("dataset-count").textContent=(players.length-prospects)+" ranked players"+(prospects?" · "+prospects+" prospect"+(prospects===1?"":"s"):"");
  const yearOptions=Array.from({length:5},(_,i)=>'<option value="'+(2027+i)+'">'+(2027+i)+'</option>').join("");
  $("pick-year").innerHTML=yearOptions;$("picks-year").innerHTML=yearOptions;
  $("pick-slot").insertAdjacentHTML("beforeend",Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">Pick '+(i+1)+'</option>').join(""));
