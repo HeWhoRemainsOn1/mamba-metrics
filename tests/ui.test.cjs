@@ -19,7 +19,7 @@ function app(initialStorage={}){
 }
 test("initial mobile app renders rankings, trade totals and pick presets",t=>{
  const x=app();t.after(x.close);
- assert.match(x.$("dataset-count").textContent,/305 ranked players/);
+ assert.match(x.$("dataset-count").textContent,/306 ranked players/);
  assert.equal(x.$("total-a").textContent,"0");
  assert.equal(x.$("total-b").textContent,"0");
  const presets=[...x.doc.querySelectorAll("[data-preset-year]")].map(b=>b.textContent.trim());
@@ -184,7 +184,7 @@ test("accent-insensitive searches work in both quick-adds, player dialog and ran
 
 test("Sorber is searchable, selectable and explicitly distinguished from ranked NBA production",t=>{
  const x=app();t.after(x.close);
- assert.match(x.$("dataset-count").textContent,/305 ranked players · 1 prospect/);
+ assert.match(x.$("dataset-count").textContent,/306 ranked players · 1 prospect/);
  for(const side of ["a","b"]){
   x.input("quick-"+side,"Thomas Sorber");
   const r=x.$("quick-results-"+side).textContent;
@@ -205,4 +205,20 @@ test("Sorber is searchable, selectable and explicitly distinguished from ranked 
  assert.match(x.$("rank-list").textContent,/PROSPECT ESTIMATE/);
  assert.doesNotMatch(x.$("rank-list").textContent,/#null|0\.00 FPPG/);
  assert.equal(x.$("rank-list").querySelector(".rank-num").textContent,"—");
+});
+
+test("Kawhi is searchable in both sides, dialog and rankings and keeps his computed value",t=>{
+ const x=app();t.after(x.close);
+ for(const side of ["a","b"]){
+  x.input("quick-"+side,"Kawhi Leonard");
+  assert.match(x.$("quick-results-"+side).textContent,/Kawhi Leonard/);
+  assert.match(x.$("quick-results-"+side).textContent,/OUT/);
+  assert.match(x.$("quick-results-"+side).textContent,/1,902/);
+ }
+ x.click('[data-add="a"][data-type="player"]');x.input("player-search","Kawhi");
+ assert.match(x.$("player-options").textContent,/Kawhi Leonard/);
+ x.click("#player-options .player-choice");x.input("spots-a","1");
+ assert.equal(x.$("total-a").textContent,"1,902");
+ x.input("rank-search","Leonard");assert.match(x.$("rank-list").textContent,/29.75 FPPG/);
+ assert.match(x.$("rank-list").textContent,/Left knee surgery/);
 });

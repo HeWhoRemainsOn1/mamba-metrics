@@ -163,5 +163,17 @@ test("Sorber uses the documented distinct prospect calculation with no invented 
  assert.equal(p.value,Math.round(mean*(1-p.prospect.discount)/p.prospect.roundTo)*p.prospect.roundTo);
  assert.equal(p.value,1800);assert.equal(calc.assetValue(player(p.name)),p.value);
  assert.equal(data.playerAlerts[p.name].status,"OUT");
- assert.equal(data.players.filter(p=>p.valuationType!=="prospect").length,305);
+ assert.equal(data.players.filter(p=>p.valuationType!=="prospect").length,306);
+});
+
+test("Kawhi is added using the recovered age-multiplier model and actual league scoring",()=>{
+ const p=calc.playerByName.get("Kawhi Leonard");assert.ok(p);
+ const m=p.modelCalculation;assert.equal(p.team,"TOR");assert.equal(p.age,35);assert.equal(p.valuationType,"model-calculated");
+ const fp=m.games.reduce((s,g)=>s+Object.entries(m.scoring).reduce((v,[k,w])=>v+g[k]*w,0),0);
+ assert.equal(fp,59.5);assert.equal(m.gp,2);assert.equal(p.fppg,fp/m.gp);
+ const production=Math.max(0,(p.fppg-m.replacement)*Math.min(1,m.gp/m.sampleTarget))/m.maxAdjustedVAR*m.productionScale*m.ageMultiplier;
+ assert.equal(p.value,Math.round(production+m.upsideRating*10+m.healthPoints+m.rolePoints+m.scarcityPoints));
+ assert.equal(p.value,1902);assert.equal(calc.assetValue(player(p.name)),1902);
+ assert.equal(data.playerAlerts[p.name].status,"OUT");
+ assert.equal(p.rank,data.players.filter(q=>q.rank!==null&&q.value>p.value).length+1);
 });
